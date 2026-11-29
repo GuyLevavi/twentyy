@@ -1,0 +1,14 @@
+# Commands a release may not lose. Read by twentyy doctor and gates/.
+fish nu starship zoxide atuin direnv fzf tmux tini taskset infocmp
+rg fd bat eza git git-lfs delta lazygit jq yq btop dust sd tree file less just hyperfine watchexec sponge
+yazi chafa pdftoppm tldr glow
+strace lsof readelf patchelf patch killall procs
+openssl ssh sshd scp curl dig ip socat xh nginx
+nvim tree-sitter nixd nixfmt statix basedpyright basedpyright-langserver ruff bash-language-server
+yaml-language-server vscode-json-language-server lua-language-server taplo tombi package-version-server
+markdown-oxide debugpy-adapter stylua shellcheck shfmt
+opencode ocr bwrap passage age
+sqlite3 sqlit jless ffmpeg ffprobe
+python3.10 python3.11 uv make node npm
+glab mc oc podman podman-compose lazydocker code-server nvtop
+rsync zstd unzip 7z pv

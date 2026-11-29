@@ -1,0 +1,23 @@
+# The fixed environment, KEY=VALUE. CI makes it image ENV (a shell rc misses
+# `runai exec -- cmd` and code-server); `twentyy link` writes it for shells.
+# No store paths, no $expansion. PATH is separate: it is prepended, not set.
+TERMINFO_DIRS=/opt/twentyy/current/share/terminfo:/usr/share/terminfo:/etc/terminfo
+LOCALE_ARCHIVE=/opt/twentyy/current/lib/locale/locale-archive
+# Built into every glibc: a base image may have no en_US.
+LANG=C.UTF-8
+COLORTERM=truecolor
+EDITOR=nvim
+VISUAL=nvim
+PAGER=less
+LESS=-FRX
+GIT_TERMINAL_PROMPT=0
+FZF_CTRL_R_COMMAND=
+PIP_DEFAULT_TIMEOUT=10
+PIP_FIND_LINKS=/opt/twentyy/current/share/wheelhouse
+UV_FIND_LINKS=/opt/twentyy/current/share/wheelhouse
+UV_PYTHON_DOWNLOADS=never
+OPENCODE_DISABLE_AUTOUPDATE=1
+OPENCODE_DISABLE_MODELS_FETCH=1
+OPENCODE_DISABLE_LSP_DOWNLOAD=1
+OPENCODE_DISABLE_DEFAULT_PLUGINS=1
+OPENCODE_DISABLE_SHARE=1

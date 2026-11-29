@@ -1,0 +1,131 @@
+# Packages nixpkgs does not have in the shape we need.
+{
+  lib,
+  pkgs,
+  python3,
+  sqlit-tui,
+}:
+let
+  # CPython from python-build-standalone: links the host's glibc, so wheels
+  # behave. Versioned names only. 3.10 is the last build upstream will cut.
+  pbsPython = pkgs.callPackage ./pbs-python.nix { };
+
+  # nixpkgs patchelfs bun, and `bun build --compile` recycles the moved
+  # PT_GNU_STACK slot so the highest-vaddr PT_LOAD lands first; Linux <= 6.6
+  # (WSL2, RHEL nodes) never maps the BSS and it dies before main().
+  fixPhdrOrder = pkgs.runCommand "fix-phdr-order" { nativeBuildInputs = [ python3 ]; } ''
+    install -Dm755 ${./scripts/fix-phdr-order.py} $out/bin/fix-phdr-order
+    patchShebangs $out/bin/fix-phdr-order
+  '';
+
+  arrow = pkgs.arrow-cpp.override {
+    enableFlight = false;
+    enableS3 = false;
+    enableGcs = false;
+    enableAzure = false;
+  };
+  python = python3.override {
+    self = python;
+    packageOverrides = _: super: {
+      pyarrow = (super.pyarrow.override { arrow-cpp = arrow; }).overridePythonAttrs (old: {
+        pythonImportsCheck = builtins.filter (m: m != "pyarrow.flight") old.pythonImportsCheck;
+        disabledTestPaths = (old.disabledTestPaths or [ ]) ++ [ "pyarrow/tests/test_flight_async.py" ];
+      });
+    };
+  };
+in
+{
+  pbs310 = pbsPython {
+    version = "3.10.22";
+    release = "20261009";
+    hash = "sha256-yqZrMI4Q81uBFAVN99knkD+XH2Mc+jI3uExA1dXzVUk=";
+  };
+  pbs311 = pbsPython {
+    version = "3.11.18";
+    release = "20261026";
+    hash = "sha256-F8SXijbEltxTwIiZ742tGtJzT2Ml8I1gM6HmZBngryY=";
+  };
+
+  # psycopg2 (postgres) and sqlite3 are in its environment, so it never
+  # reaches for pip. nixpkgs' build carries every other driver and an arrow
+  # with three cloud SDKs (it needs pyarrow only as a table format).
+  # PYTHONPATH is dropped: a base image's would shadow its libraries.
+  sqlit = (sqlit-tui.override { python3Packages = python.pkgs; }).overridePythonAttrs (old: {
+    doCheck = false; # nixpkgs ran it
+    dontCheckRuntimeDeps = true;
+    dependencies = builtins.filter (
+      d:
+      !(builtins.elem (d.pname or "") [
+        "docker"
+        "duckdb"
+        "mysql-connector-python"
+        "oracledb"
+        "pyodbc"
+      ])
+    ) old.dependencies;
+    makeWrapperArgs = (old.makeWrapperArgs or [ ]) ++ [
+      "--unset"
+      "PYTHONPATH"
+      "--unset"
+      "PYTHONHOME"
+    ];
+  });
+
+  opencode = pkgs.opencode.overrideAttrs (old: {
+    nativeBuildInputs = old.nativeBuildInputs ++ [ fixPhdrOrder ];
+    postFixup = (old.postFixup or "") + ''
+      fix-phdr-order $out/bin/.opencode-wrapped
+    '';
+  });
+
+  openCodeReview = pkgs.callPackage ./open-code-review.nix { };
+
+  # pip source builds need a backend; with no index there is nowhere to get one.
+  wheelhouse = pkgs.linkFarm "wheelhouse" (
+    map
+      (w: {
+        inherit (w) name;
+        path = pkgs.fetchurl w;
+      })
+      [
+        {
+          name = "setuptools-84.2.1-py3-none-any.whl";
+          url = "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl";
+          sha256 = "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2";
+        }
+        {
+          name = "packaging-26.4-py3-none-any.whl"; # wheel needs it
+          url = "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl";
+          sha256 = "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2";
+        }
+        {
+          name = "wheel-0.48.0-py3-none-any.whl";
+          url = "https://files.pythonhosted.org/packages/2e/29/69cfbb602cd91690c55d38ba9fe53e6a7e76a6fa647bf38f19c138d25449/wheel-0.48.0-py3-none-any.whl";
+          sha256 = "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab";
+        }
+      ]
+  );
+
+  # tealdeer's pages, so `tldr` works with no network. The tag's source
+  # archive: upstream re-uploads the release zip under the same tag.
+  tldrCache =
+    let
+      pages = pkgs.fetchzip {
+        url = "https://github.com/tldr-pages/tldr/archive/refs/tags/v2.3.tar.gz";
+        hash = "sha256-uMQ9Bul2g86AEcFYmFD9sOnUJaz08fguy9HENnKLwik=";
+      };
+    in
+    pkgs.runCommand "tldr-cache" { } ''
+      mkdir -p $out/tldr-pages/pages.en
+      cp -r ${pages}/pages/common ${pages}/pages/linux $out/tldr-pages/pages.en/
+    '';
+
+  # Full glibcLocales is 222 MB; these two are 3 MB.
+  locales = pkgs.glibcLocales.override {
+    allLocales = false;
+    locales = [
+      "en_US.UTF-8/UTF-8"
+      "C.UTF-8/UTF-8"
+    ];
+  };
+}

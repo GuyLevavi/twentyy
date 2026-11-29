@@ -1,0 +1,4 @@
+[directories]
+cache_dir = "/opt/twentyy/current/share/tldr"
+[updates]
+auto_update = false

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Launch opencode with RunAI's LD_PRELOAD neutralised for opencode alone.
+#
+# RunAI's GPU-fractioning preloaders crash opencode, but every command it runs
+# needs them or CUDA breaks. So LD_PRELOAD becomes opencode's own libc (already
+# loaded, a no-op; better than unset, which some CUDA shims branch on), the
+# original is stashed, and preload.ts / restore-preload.sh put it back for
+# whatever opencode spawns.
+set -euo pipefail
+BIN=/opt/twentyy/current/bin
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=/dev/null
+[ ! -r /opt/twentyy/etc/session.env ] || . /opt/twentyy/etc/session.env
+
+export PRELOAD_ORIGINAL="${LD_PRELOAD:-}" # byte for byte
+if [ -n "${LD_PRELOAD:-}" ] && [[ "$LD_PRELOAD" =~ ${PRELOAD_PATTERN:-/runai/shared/} ]]; then
+    # libc must come from the glibc opencode itself links, or it is a
+    # GLIBC_PRIVATE lookup error. Probe without the interceptors.
+    interp="$(env -u LD_PRELOAD "$BIN/patchelf" --print-interpreter "$BIN/.opencode-wrapped" 2>/dev/null || true)"
+    libc="${interp%/*}/libc.so.6"
+    if [ -n "$interp" ] && [ -e "$libc" ]; then export LD_PRELOAD="$libc"; else unset LD_PRELOAD; fi
+fi
+# Tool shells must be bash: fish ignores BASH_ENV.
+export SHELL="${AGENT_SHELL:-/bin/bash}"
+[ -z "$PRELOAD_ORIGINAL" ] || export BASH_ENV="$HERE/restore-preload.sh"
+exec "$BIN/opencode" "$@"

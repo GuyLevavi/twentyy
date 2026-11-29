@@ -1,0 +1,189 @@
+# Desktop prompt (/etc/nixos home/shell.nix): starship's no-runtime-versions
+# preset without "via"/"with", plus the overrides below. Generated with the
+# starship in the closure (1.26.0); no Noctalia palette in the gap.
+add_newline = false
+
+# Site settings
+git_status.ignore_submodules = true
+# In a pod the hostname is the workspace name. `runai exec` is not SSH, so key
+# on the variable the kubelet puts in every pod's env.
+hostname.ssh_only = false
+hostname.detect_env_vars = ["KUBERNETES_SERVICE_HOST", "SSH_CONNECTION"]
+hostname.format = "[ ⎈ $hostname ](bold fg:black bg:yellow) "
+kubernetes.disabled = false
+python.disabled = false
+
+# Desktop overrides
+cmake.disabled = true
+package.disabled = true
+git_branch.format = "[$symbol$branch]($style) "
+cmd_duration.format = "[$duration]($style) "
+c.format = "[$symbol]($style)"
+python.format = "[$symbol($virtualenv )]($style)"
+# Default ❄️ is emoji+VS16; fish/tmux mis-measure it and erase it on redraw.
+nix_shell.symbol = " "
+nix_shell.format = "[$symbol]($style) "
+
+"$schema" = 'https://starship.rs/config-schema.json'
+
+[bun]
+format = "[$symbol]($style)"
+
+[buf]
+format = "[$symbol]($style)"
+
+[cobol]
+format = "[$symbol]($style)"
+
+[cpp]
+format = "[$symbol($name)]($style)"
+
+[crystal]
+format = "[$symbol]($style)"
+
+[daml]
+format = "[$symbol]($style)"
+
+[dart]
+format = "[$symbol]($style)"
+
+[deno]
+format = "[$symbol]($style)"
+
+[dotnet]
+format = "[$symbol(🎯 $tfm )]($style)"
+
+[elixir]
+format = '[$symbol]($style)'
+
+[elm]
+format = '[$symbol]($style)'
+
+[erlang]
+format = '[$symbol]($style)'
+
+[fennel]
+format = '[$symbol]($style)'
+
+[fortran]
+format = '[$symbol]($style)'
+
+[gleam]
+format = '[$symbol]($style)'
+
+[golang]
+format = '[$symbol]($style)'
+
+[gradle]
+format = '[$symbol]($style)'
+
+[haskell]
+format = '[$symbol]($style)'
+
+[haxe]
+format = '[$symbol]($style)'
+
+[helm]
+format = '[$symbol]($style)'
+
+[java]
+format = '[$symbol]($style)'
+
+[julia]
+format = '[$symbol]($style)'
+
+[kotlin]
+format = '[$symbol]($style)'
+
+[lua]
+format = '[$symbol]($style)'
+
+[maven]
+format = '[$symbol]($style)'
+
+[meson]
+format = '[$symbol]($style)'
+
+[mojo]
+format = '[$symbol]($style)'
+
+[nim]
+format = '[$symbol]($style)'
+
+[nodejs]
+format = '[$symbol]($style)'
+
+[ocaml]
+format = '[$symbol(\($switch_indicator$switch_name\) )]($style)'
+
+[odin]
+format = '[$symbol]($style)'
+
+[opa]
+format = '[$symbol]($style)'
+
+[perl]
+format = '[$symbol]($style)'
+
+[php]
+format = '[$symbol]($style)'
+
+[pixi]
+format = '[$symbol($environment )]($style)'
+
+[pulumi]
+format = '[$symbol$stack]($style)'
+
+[purescript]
+format = '[$symbol]($style)'
+
+[quarto]
+format = '[$symbol]($style)'
+
+[raku]
+format = '[$symbol]($style)'
+
+[red]
+format = '[$symbol]($style)'
+
+[rlang]
+format = '[$symbol]($style)'
+
+[ruby]
+format = '[$symbol]($style)'
+
+[rust]
+format = '[$symbol]($style)'
+
+[scala]
+format = '[$symbol]($style)'
+
+[solidity]
+format = '[$symbol]($style)'
+
+[swift]
+format = '[$symbol]($style)'
+
+[typst]
+format = '[$symbol]($style)'
+
+[vagrant]
+format = '[$symbol]($style)'
+
+[vlang]
+format = '[$symbol]($style)'
+
+[xmake]
+format = "[$symbol]($style)"
+
+[zig]
+format = '[$symbol]($style)'
+
+# "nu" before the prompt in nu only.
+[shell]
+disabled = false
+fish_indicator = ""
+bash_indicator = ""
+nu_indicator = "nu "
+style = "bold green"
+format = "[$indicator]($style)"

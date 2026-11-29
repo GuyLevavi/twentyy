@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Runs INSIDE the pod: what twentyx's container test asserted, minus what needs
+# the internal network or a real cluster.
+set -uo pipefail
+fails=0
+ok() { printf 'ok   %s\n' "$1"; }
+bad() { printf 'FAIL %s\n' "$1"; fails=$((fails + 1)); [ $# -lt 2 ] || printf '%s\n' "$2" | tail -5 | sed 's/^/       /'; }
+# t NAME CMD...: passes when CMD exits 0
+t() { local n="$1" o; shift; if o="$("$@" 2>&1)"; then ok "$n"; else bad "$n" "$o"; fi; }
+# has NAME PATTERN CMD...: passes when the output matches
+has() { local n="$1" p="$2" o; shift 2; o="$("$@" 2>&1)"; if grep -Eq -- "$p" <<<"$o"; then ok "$n"; else bad "$n" "$o"; fi; }
+REPO=/opt/twentyy/repo
+CUR=/opt/twentyy/current
+cd "$HOME" || exit 1
+
+echo "── pod"
+t "HOME is on the PVC, from the hostname" test "$HOME" = /data/guy
+has "PID 1 is tini" tini cat /proc/1/comm
+t "no nix binary shipped" bash -c '! command -v nix && ! command -v nix-store'
+t "image ENV is complete" bash -c 'while IFS= read -r l; do case "$l" in [A-Z]*=*) k=${l%%=*}; [ "${!k-x}" = "${l#*=}" ] || { echo "$k=${!k-unset}"; exit 1; };; esac; done < /opt/twentyy/repo/env'
+t "ENV names only paths that exist" bash -c 'for p in $LOCALE_ARCHIVE $PIP_FIND_LINKS ${TERMINFO_DIRS%%:*}; do [ -e "$p" ] || { echo $p; exit 1; }; done'
+t "an exec session finds the home" env -i PATH="$PATH" bash -c '. /opt/twentyy/etc/session.env && test "$HOME" = /data/guy'
+
+echo "── link"
+t "dotfiles are links into the repo" bash -c '[ "$(readlink ~/.config/nvim/init.lua)" = '$REPO'/dotfiles/.config/nvim/init.lua ]'
+mkdir -p ~/.config/atuin
+t "a real file is yours" bash -c 'f=~/.config/git/config; cp --remove-destination "$(readlink -f $f)" $f.new && mv -f $f.new $f && echo "# mine" >> $f && twentyy link | grep -q "yours, kept: ~/.config/git/config" && [ ! -L $f ] && grep -q mine $f'
+t "linking twice changes nothing" bash -c 'twentyy link >/dev/null && a=$(find ~/.config -type l | sort | md5sum) && twentyy link >/dev/null && [ "$a" = "$(find ~/.config -type l | sort | md5sum)" ]'
+t "git identity never goes through the link" bash -c 'git config --global user.email t@x && grep -q t@x ~/.gitconfig'
+t "session env parses in fish" fish -c 'source ~/.config/twentyy/env; and source /opt/twentyy/etc/session.env'
+
+echo "── tools run"
+while read -r cmd; do
+    t "$cmd" timeout 60 bash -c "$cmd"
+done <<'L'
+nvim --version
+tree-sitter --version
+fish --version
+nu --version
+starship --version
+zoxide --version
+atuin --version
+direnv version
+fzf --version
+tmux -V
+rg --version
+fd --version
+bat --version
+eza --version
+git --version
+delta --version
+lazygit --version
+jq --version
+yq --version
+yazi --version
+tldr --version
+tldr tar
+xh --version
+openssl version
+ssh -V
+basedpyright --version
+ruff --version
+nixd --version
+nixfmt --version
+taplo --version
+lua-language-server --version
+shellcheck --version
+shfmt --version
+opencode --version
+ocr version
+uv --version
+python3.10 --version
+python3.11 --version
+node --version
+make --version
+sqlite3 --version
+sqlit --version
+ffmpeg -version
+glab --version
+mc --version
+oc version --client
+podman --version
+code-server --version
+nvtop --version
+zstd --version
+age --version
+L
+
+echo "── shells"
+has "bash execs into fish" 'FISH[0-9]' bash -c 'printf "echo FISH\$FISH_VERSION; exit\n" | script -qec "bash -i" /dev/null || true'
+t "fish config starts with no output" bash -c '[ -z "$(fish -ic true 2>&1 >/dev/null)" ]'
+has "fish prompt is starship's" starship fish -ic 'functions fish_prompt'
+has "nu starts, prompt is starship's" closure nu -l -c '$env.PROMPT_COMMAND | describe'
+t "nu starts with no errors" bash -c '[ -z "$(nu -l -c "1 + 1 | ignore" 2>&1)" ]'
+has "nu indicator" 'nu ' env STARSHIP_SHELL=nu starship prompt
+has "pod badge" '⎈' env KUBERNETES_SERVICE_HOST=x starship prompt
+t "locale is UTF-8" bash -c 'locale -a 2>/dev/null; [ "$(printf "é" | wc -m)" = 1 ]'
+
+echo "── clipboard (OSC 52 in fish)"
+B64="$(printf 'hello' | base64)"
+has "yank, plain pty" "52;c;$B64" script -qec "fish -c 'printf hello | yank'" /dev/null
+tmux_osc() {
+    # The outer pty is what WezTerm would see. stty: script's pty has no size.
+    TERM=xterm-256color timeout 12 script -qfec "stty rows 24 cols 80; tmux -L osc -f $HOME/.config/tmux/tmux.conf new-session 'fish -c \"printf hello | yank; sleep 2\"'" /dev/null
+}
+has "yank inside tmux reaches the outer terminal" "52;[a-z]*;$B64" tmux_osc
+has "fish_clipboard_copy is ours" yank fish -c 'functions fish_clipboard_copy'
+
+echo "── sqlit"
+sqlite3 t.db 'create table t(a); insert into t values (42);'
+t "sqlite connection, no keyring" timeout 60 sqlit connections add sqlite --name s --file-path "$HOME/t.db"
+has "sqlite query" '^42$' timeout 60 sqlit query -c s -q 'select a from t'
+# A refused connection means the driver loaded; a missing one asks to install.
+t "postgres connection, no keyring" bash -c 'printf "pw\n" | timeout 60 sqlit connections add postgresql --name p --server 127.0.0.1 --port 1 --database d --username u --password-stdin'
+has "postgres driver is built in, password is asked for" '[Rr]efused' bash -c 'echo pw | timeout 60 sqlit query -c p -q "select 1"'
+
+echo "── python, offline"
+t "venv + sdist build from the wheelhouse" bash -c '
+    set -e; mkdir -p pkg/m; cd pkg; echo "x=1" > m/__init__.py
+    printf "[build-system]\nrequires=[\"setuptools\",\"wheel\"]\nbuild-backend=\"setuptools.build_meta\"\n[project]\nname=\"m\"\nversion=\"1\"\n" > pyproject.toml
+    uv venv -q -p 3.11 ../v && UV_OFFLINE=1 uv pip install -q -p ../v --no-index . && ../v/bin/python -c "import m"'
+
+echo "── opencode and LD_PRELOAD"
+t "opencode PT_LOADs are address-ascending (kernel <= 6.6)" bash -c 'set -o pipefail; prev=0; readelf -lW '$CUR'/bin/.opencode-wrapped | { while read -r ty off va rest; do [ "$ty" = LOAD ] || continue; v=$((va)); [ $v -ge $prev ] || exit 1; prev=$v; done; [ $prev -gt 0 ]; }'
+t "opencode is the launcher" test "$(readlink -f "$(command -v opencode)")" = $REPO/libexec/opencode
+if [ -r /gates/hostile.so ]; then
+    LD_PRELOAD=/gates/hostile.so $CUR/bin/opencode --version >/dev/null 2>&1
+    if [ $? -ge 128 ]; then ok "repro: a hostile preloader kills opencode"; else bad "repro: a hostile preloader kills opencode"; fi
+    has "the launcher survives it" '^[0-9]+\.' env LD_PRELOAD=/gates/hostile.so PRELOAD_PATTERN=hostile opencode --version
+fi
+t "children get the original preload back" bash -c 'PRELOAD_ORIGINAL=/x BASH_ENV='$REPO'/libexec/restore-preload.sh bash -c "[ \"\$LD_PRELOAD\" = /x ]" 2>/dev/null'
+
+echo "── code-server"
+(timeout 40 code-server --auth none --bind-addr 127.0.0.1:8099 > cs.log 2>&1 &)
+for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8099/healthz && break; sleep 1; done
+has "code-server answers on loopback" '(alive|expired)' curl -s http://127.0.0.1:8099/healthz
+
+echo "── credentials"
+t "passage stores and reads a secret" bash -c '
+    set -e; mkdir -p ~/.passage/store; age-keygen -o ~/.passage/identities 2>/dev/null
+    age-keygen -y ~/.passage/identities > ~/.passage/store/.age-recipients
+    printf "s3cret\n" | passage insert -m a/b >/dev/null; [ "$(passage show a/b)" = s3cret ]'
+
+echo
+if [ $fails = 0 ]; then echo "smoke: all passed"; else echo "smoke: $fails failed"; exit 1; fi
