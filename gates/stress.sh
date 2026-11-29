@@ -88,7 +88,7 @@ under "500 edits in 40000 lines with LSPs, 100 buffers" 120000 bash -c 'nvim --h
 
 echo "── parallel"
 under "20 twentyy link at once" 30000 bash -c 'for i in $(seq 20); do twentyy link >/dev/null 2>&1 & done; wait; twentyy doctor | grep -q "dotfiles in place (0"'
-under "10 nvims at once" 90000 bash -c 'for i in $(seq 10); do nvim --headless "+lua vim.defer_fn(function() vim.cmd(\"qa!\") end, 1500)" t.py >/dev/null 2>e$i & done; wait; ! cat e*| grep -q "E[0-9]*:"'
+under "10 nvims at once, after a first start" 90000 bash -c 'for i in $(seq 10); do nvim --headless "+lua vim.defer_fn(function() vim.cmd(\"qa!\") end, 1500)" t.py >/dev/null 2>err$i & done; wait; cat err*; ! cat err* | grep -qE "E[0-9]+:|stack traceback"'
 panes() {
     tmux -L st -f ~/.config/tmux/tmux.conf new-session -d -x 200 -y 60
     for _ in $(seq 24); do tmux -L st new-window || return 1; done

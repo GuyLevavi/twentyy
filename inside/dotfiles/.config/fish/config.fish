@@ -43,3 +43,4 @@ test "$TERM" != dumb; and starship init fish | source
 atuin init fish | source
 set -gx DIRENV_LOG_FORMAT ""
 direnv hook fish | source
+carapace _carapace fish | source

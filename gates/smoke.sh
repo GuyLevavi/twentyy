@@ -119,7 +119,8 @@ has "btop (blue title, #c0caf5 text)" '38;2;(207;201;194|169;177;214|192;202;245
 has "fzf" '(48;2;22;22;30|38;2;192;202;245)' tui 'ls / | fzf'
 has "lazygit (orange active border)" '38;2;255;158;100' tui 'sh -c "git init -q lgt; cd lgt; lazygit"' 4
 has "yazi" '38;2;(169;177;214|122;162;247|125;207;255|192;202;245)' tui yazi 3
-has "sqlit (tokyo-night)" '48;2;26;27;38' tui 'sqlit' 8
+has "lazygit draws its diff with delta" '(48;2;(74;39;47|36;62;74|113;49;55|44;90;102))' tui 'sh -c "mkdir -p lgd; cd lgd; git init -q .; git config user.email a@b; git config user.name x; echo one > f; git add f; git commit -qm x; echo two > f; lazygit"' 5
+has "sqlit (tokyo-night)" '38;2;192;202;245' tui 'sqlit' 8
 has "opencode (tokyonight)" '(26;27;38|130;170;255|192;153;255)' tui 'opencode' 12
 has "fish commands are cyan" '7dcfff' fish -ic 'echo $fish_color_command'
 has "glow" '38;2;|38;5;' bash -c 'echo "# t" > t.md; CLICOLOR_FORCE=1 glow -s tokyo-night t.md'
@@ -150,6 +151,49 @@ t "venv + sdist build from the wheelhouse" bash -c '
     printf "[build-system]\nrequires=[\"setuptools\",\"wheel\"]\nbuild-backend=\"setuptools.build_meta\"\n[project]\nname=\"m\"\nversion=\"1\"\n" > pyproject.toml
     uv venv -q -p 3.11 ../v && UV_OFFLINE=1 uv pip install -q -p ../v --no-index . && ../v/bin/python -c "import m"'
 
+has "uv lists 3.10 to 3.13" '3\.13.*3\.12.*3\.11.*3\.10' bash -c 'uv python list --only-installed --offline | grep -o "cpython-3[.0-9]*" | sort -Vr | tr "\n" " "'
+t "uv venv -p 3.12 and -p 3.13" bash -c 'uv venv -q -p 3.12 v12 && uv venv -q -p 3.13 v13 && v12/bin/python -c "import ssl, sqlite3" && v13/bin/python -c "import ssl, sqlite3"'
+t "a base image's python3.12 would win" bash -c 'mkdir -p basebin && ln -sf /bin/true basebin/python3.12 && [ "$(PATH=${PATH/:\/usr\/bin/:$PWD\/basebin:\/usr\/bin} command -v python3.12)" = "$PWD/basebin/python3.12" ]'
+
+echo "── WSL macros (with stand-ins for the .exe files)"
+mkdir -p wslbin && cd wslbin
+for x in explorer.exe clip.exe powershell.exe; do printf '#!/bin/bash\necho "%s|$*" >> ~/wsl.log\n[ %s != clip.exe ] || cat >> ~/wsl.log\n[ %s != explorer.exe ] || exit 1\n' $x $x $x > $x; done
+cat > wslpath <<'SH'
+#!/bin/bash
+shift
+[ "$1" != -- ] || shift
+case "$1" in
+    C:*) echo /data/guy ;;
+    *) printf '%s%s\n' '\\wsl.localhost\twentyy' "$(realpath "$1" | tr / '\\')" ;;
+esac
+SH
+chmod +x *; cd ..
+wsl() { : > wsl.log; WSL_DISTRO_NAME=twentyy PATH="$PWD/wslbin:$PATH" fish -ic "$1" 2>&1; cat wsl.log; }
+mkdir -p 'a dir' && : > 'a dir/f.txt'
+has "e opens a folder" 'explorer.exe\|\\\\wsl.localhost\\twentyy.*a dir$' wsl "e 'a dir'"
+has "e selects a file" 'explorer.exe\|/select,.*f.txt' wsl "e 'a dir/f.txt'"
+t "e succeeds although explorer exits 1" bash -c "WSL_DISTRO_NAME=x PATH=$PWD/wslbin:\$PATH fish -ic 'e .'"
+has "o opens a URL" 'explorer.exe\|https://x/y' wsl 'o https://x/y'
+has "wpath copies the Windows path" 'clip.exe' wsl 'wpath .'
+has "wcd takes a Windows path" '^/data/guy$' wsl "cd /; wcd 'C:\\Users\\x'; pwd"
+has "wshot asks PowerShell for the image" 'powershell.exe.*GetImage' wsl 'wshot s.png'
+has "wsl-help lists them" 'Explorer' wsl wsl-help
+t "nothing of it outside WSL" bash -c '! fish -ic "functions -q e"'
+
+echo "── sqlit passwords in passage"
+sqlit_ps() { # passage store with a plain identity (no tty to ask on here)
+    mkdir -p ~/.passage/store && age-keygen -o ~/.passage/identities 2>/dev/null
+    age-keygen -y ~/.passage/identities > ~/.passage/store/.age-recipients
+    printf 'hunter2\n' | sqlit connections add postgresql --name kr --server 127.0.0.1 --port 1 --database d --username u --password-stdin
+}
+t "a saved connection" sqlit_ps
+t "its password is an age file in the store" bash -c 'ls ~/.passage/store/sqlit/*.age && ! grep -rq hunter2 ~/.config/sqlit ~/.passage ~/.sqlit 2>/dev/null'
+has "passage reads it" '^hunter2$' bash -c 'passage show "$(cd ~/.passage/store; ls sqlit/*.age | head -1 | sed s/.age$//)"'
+has "sqlit uses it without asking" '[Rr]efused' bash -c 'timeout 60 sqlit query -c kr -q "select 1" < /dev/null'
+tui_sqlit() { tmux -L sq -f /dev/null new-session -d -x 140 -y 45 sqlit; sleep 8; tmux -L sq capture-pane -p; tmux -L sq kill-server; }
+SQ="$(tui_sqlit)"
+if grep -qi keyring <<<"$SQ" || [ "$(wc -w <<<"$SQ")" -lt 5 ]; then bad "sqlit opens with no keyring warning" "$SQ"; else ok "sqlit opens with no keyring warning"; fi
+
 echo "── opencode and LD_PRELOAD"
 t "opencode PT_LOADs are address-ascending (kernel <= 6.6)" bash -c 'set -o pipefail; prev=0; readelf -lW '$CUR'/bin/.opencode-wrapped | { while read -r ty off va rest; do [ "$ty" = LOAD ] || continue; v=$((va)); [ $v -ge $prev ] || exit 1; prev=$v; done; [ $prev -gt 0 ]; }'
 t "opencode is the launcher" test "$(readlink -f "$(command -v opencode)")" = $REPO/libexec/opencode
@@ -167,7 +211,7 @@ has "code-server answers on loopback" '(alive|expired)' curl -s http://127.0.0.1
 
 echo "── credentials"
 t "passage stores and reads a secret" bash -c '
-    set -e; mkdir -p ~/.passage/store; age-keygen -o ~/.passage/identities 2>/dev/null
+    set -e; [ -e ~/.passage/identities ] || { mkdir -p ~/.passage/store; age-keygen -o ~/.passage/identities 2>/dev/null; }
     age-keygen -y ~/.passage/identities > ~/.passage/store/.age-recipients
     printf "s3cret\n" | passage insert -m a/b >/dev/null; [ "$(passage show a/b)" = s3cret ]'
 

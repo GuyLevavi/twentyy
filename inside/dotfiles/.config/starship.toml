@@ -179,11 +179,12 @@ format = "[$symbol]($style)"
 [zig]
 format = '[$symbol]($style)'
 
-# "nu" before the prompt in nu only.
+# The shell's name before the prompt, in the secondary ones only.
 [shell]
 disabled = false
 fish_indicator = ""
-bash_indicator = ""
+bash_indicator = "bash "
 nu_indicator = "nu "
+xonsh_indicator = "xonsh "
 style = "bold green"
 format = "[$indicator]($style)"

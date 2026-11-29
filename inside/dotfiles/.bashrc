@@ -17,8 +17,21 @@ shopt -s histappend
 alias ls='eza --icons --group-directories-first' ll='eza -l' la='eza -a' cat='bat -p' tldr='tldr --quiet'
 
 # bash stays the login shell (scripts, code-server tasks); interactive ones
-# become fish. The marker survives the exec, so a nested `bash` stays bash.
+# become the shell of your choice (`twentyy shell`, fish by default). The marker survives the exec, so a nested `bash` stays bash.
 if [[ -z "${BASH_EXECS_FISH:-}" && -x /opt/twentyy/current/bin/fish ]]; then
     export BASH_EXECS_FISH=1
-    exec /opt/twentyy/current/bin/fish
+    exec /opt/twentyy/repo/libexec/shell
 fi
+export BASH_EXECS_FISH=1
+
+# A bash asked for on purpose gets what the other shells have.
+for f in /opt/twentyy/current/share/bash-preexec/*.sh; do . "$f"; done
+eval "$(fzf --bash)"
+eval "$(starship init bash)"
+eval "$(zoxide init bash)"
+eval "$(atuin init bash)"
+export DIRENV_LOG_FORMAT=""
+eval "$(direnv hook bash)"
+source <(carapace _carapace bash)
+# bash-preexec otherwise installs itself one command late.
+__bp_install

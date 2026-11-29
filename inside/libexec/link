@@ -81,6 +81,7 @@ mkdir -p "$NU"
 # atuin also names both its bindings "atuin", which nu warns about.
 "$CUR/bin/atuin" init nu \
     | sed 's/job spawn {/job spawn --description atuin {/; 0,/name: atuin$/! s/name: atuin$/name: atuin_up/' > "$NU/atuin.nu"
+"$CUR/bin/carapace" _carapace nushell > "$NU/carapace.nu"
 "$CUR/bin/zoxide" init nushell > "$NU/zoxide.nu"
 
 # `git config --global` writes here when it exists, never through our link.

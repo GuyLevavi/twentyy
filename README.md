@@ -7,12 +7,15 @@ Inner gets the tar and `inside/`, and never sees Nix.
 
 ```sh
 ./pod.sh build      # about 5 minutes after a change to the tools
-./pod.sh            # a shell in the pod; $HOME survives in a volume
-./pod.sh test       # doctor, smoke and nvim gates, each in a fresh pod
+./pod.sh play       # a shell with ~/play, something to try every tool on
+./pod.sh vscode     # desktop VS Code 1.115.0 into the same pod
+./pod.sh browser    # its code-server, at http://127.0.0.1:8115
+./pod.sh test       # every gate, each in a fresh pod
 ```
 
-Every pod runs with `--network=none`. `./pod.sh` alone never builds or pulls. It needs
-podman; `build` also needs Nix. `BASE=<image> ./pod.sh build` swaps the base.
+Pods run with `--network=none`, as uid 10001, with no capabilities. The host reaches them
+only through unix sockets and `podman exec`. Needs podman and Nix. `BASE=<image> ./pod.sh
+build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 
 ## Layout
 
@@ -20,21 +23,25 @@ podman; `build` also needs Nix. `BASE=<image> ./pod.sh build` swaps the base.
 |---|---|
 | `flake.nix`, `nix/` | the build. One input: nixpkgs |
 | `nix/packages.nix` | the one package list |
-| `nix/nvim.nix` | plugins, parsers and their queries |
+| `nix/nvim.nix`, `nix/vscode.nix` | plugins and parsers; VS Code and its extensions |
 | `nix/tarball.nix` | the tar: `/nix/store` closure + `/opt/twentyy/releases/<ver>` + `current` |
 | `inside/` | becomes the inner repo: `bin/twentyy`, `libexec/`, `dotfiles/`, `env`, `REQUIRED` |
-| `pod/`, `pod.sh` | the local stand-in for inner's CI |
+| `pod/`, `pod.sh`, `play/` | the local stand-in for inner's CI, and the playground |
 | `gates/` | what a release must pass |
 
 `twentyy link` links `inside/dotfiles` into `$HOME`: a symlink is ours, a real file is yours.
+`twentyy shell nu` (or fish, xonsh, bash) changes the interactive shell.
 
 ## Gates
 
 - **doctor**: closure complete, dotfiles in place, every command in `inside/REQUIRED`, no network.
-- **smoke**: each tool runs, shells, OSC 52 copy in and out of tmux, sqlit on sqlite and
-  postgres, offline Python builds, opencode against a hostile `LD_PRELOAD`, code-server, passage.
-- **nvim**: the first start with empty state in a real terminal, driven by keys, under strace.
-  It fails on a WARN, a clone or download, or any network attempt, even a silent one.
-
-The gate pods have a read-only root, no capabilities and an empty `$HOME`. They run as uid 0:
-rootless podman without subuids cannot map RunAI's 10001.
+- **smoke**: each tool runs, themes, OSC 52 copy, sqlit and passage, offline Python, opencode
+  against a hostile `LD_PRELOAD`, code-server, the WSL macros against stand-ins.
+- **shells**: fish, nu, xonsh and bash in a terminal: clean start, starship, atuin, zoxide,
+  direnv, carapace.
+- **nvim**: the first start with empty state, driven by keys, under strace. It fails on a WARN,
+  a clone or download, or any network attempt, even a silent one.
+- **yazi**: image and video previews on a fake terminal, in and out of tmux.
+- **stress**: start-up times, big inputs, parallel use, and what is left behind.
+- **vscode**: a probe in the pod asks VS Code what works, through code-server in a headless
+  browser and through the desktop client over ssh.

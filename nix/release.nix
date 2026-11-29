@@ -36,6 +36,7 @@ runCommand "twentyy-release-${version}" { passthru = { inherit env; }; } ''
   cp ${./opencode-plugin/package.json} $out/share/opencode/package.json
   cp ${./opencode-plugin/package-lock.json} $out/share/opencode/package-lock.json
   ln -s ${local.pythons}/bin $out/pythons
+  ln -s ${pkgs.bash-preexec}/share/bash $out/share/bash-preexec
   ln -s ${local.wheelhouse} $out/share/wheelhouse
   ln -s ${local.tldrCache} $out/share/tldr
   ln -s ${pkgs.bash-completion}/share/bash-completion $out/share/bash-completion

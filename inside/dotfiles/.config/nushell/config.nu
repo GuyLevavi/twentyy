@@ -31,3 +31,13 @@ $env.config.color_config = {
     shape_keyword: { fg: "#bb9af7" attr: b }
     shape_garbage: { fg: "#1a1b26" bg: "#f7768e" attr: b }
 }
+
+$env.DIRENV_LOG_FORMAT = ""
+$env.config.hooks.env_change.PWD = ($env.config.hooks.env_change.PWD? | default [] | append {||
+    let d = (direnv export json | complete)
+    if ($d.stdout | is-not-empty) {
+        $d.stdout | from json | transpose k v | each { |r|
+            if $r.k == "PATH" { { PATH: ($r.v | split row (char esep)) } } else { { $r.k: $r.v } }
+        } | reduce -f {} { |it, acc| $acc | merge $it } | load-env
+    }
+})

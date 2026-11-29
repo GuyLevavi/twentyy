@@ -14,6 +14,8 @@ with pkgs;
   # shells
   (fish.override { usePython = false; })
   nushell
+  (xonsh.override { extraPackages = _: [ xonsh.xontribs.xonsh-direnv ]; })
+  carapace
   bash-completion
   starship
   zoxide

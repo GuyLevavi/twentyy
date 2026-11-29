@@ -70,5 +70,6 @@ require("lazy").setup({
   checker = { enabled = false },
   change_detection = { enabled = false },
   rocks = { enabled = false },
+  pkg = { enabled = false }, -- only for plugins that bring dependencies along
   performance = { reset_packpath = false, rtp = { reset = false } },
 })
