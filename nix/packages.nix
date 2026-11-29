@@ -46,6 +46,8 @@ with pkgs;
   watchexec
   moreutils
   yazi
+  resvg
+  imagemagick
   chafa
   poppler-utils
   tealdeer
@@ -74,7 +76,12 @@ with pkgs;
   nginx
 
   # editor, its LSPs, formatters, debug adapter
-  neovim
+  (neovim.override {
+    viAlias = true;
+    vimAlias = true;
+    withRuby = false;
+    withPython3 = false;
+  })
   tree-sitter
   basedpyright
   ruff
@@ -123,7 +130,7 @@ with pkgs;
   podman
   podman-compose
   lazydocker
-  code-server
+  (callPackage ./vscode.nix { }).codeServer
   nvtopPackages.nvidia
 
   # archives

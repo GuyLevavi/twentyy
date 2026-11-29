@@ -16,11 +16,25 @@
       nvim = pkgs.callPackage ./nix/nvim.nix { };
       packages = import ./nix/packages.nix { inherit pkgs; };
       local = pkgs.callPackage ./nix/local.nix { };
+      vscode = pkgs.callPackage ./nix/vscode.nix { };
     in
     {
       packages.${system} = {
         inherit nvim;
         inherit (local) sqlit opencode;
+        # What the host-side gates and the playground need.
+        gate-tools = pkgs.buildEnv {
+          name = "twentyy-gate-tools";
+          paths = [
+            (pkgs.python3.withPackages (p: [ p.playwright ]))
+            pkgs.socat
+            pkgs.xvfb-run
+            pkgs.postgresql
+            pkgs.gcc
+          ];
+        };
+        vscode-desktop = vscode.desktopRemote;
+        vscode-server = vscode.server;
         # opt/twentyy/releases/<ver> as a store path.
         release = pkgs.callPackage ./nix/release.nix { inherit packages nvim version; };
         tarball = pkgs.callPackage ./nix/tarball.nix {

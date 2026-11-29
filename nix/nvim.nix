@@ -19,6 +19,7 @@ let
     "mini.icons" = mini-icons;
     "mini.ai" = mini-ai;
     "mini.pairs" = mini-pairs;
+    "mini.surround" = mini-surround;
     "which-key.nvim" = which-key-nvim;
     "gitsigns.nvim" = gitsigns-nvim;
     "trouble.nvim" = trouble-nvim;

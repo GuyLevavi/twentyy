@@ -50,6 +50,7 @@ require("lazy").setup({
   spec = {
     { "LazyVim/LazyVim", import = "lazyvim.plugins" },
     { import = "lazyvim.plugins.extras.coding.blink" },
+    { import = "lazyvim.plugins.extras.coding.mini-surround" },
     { import = "lazyvim.plugins.extras.editor.snacks_picker" },
     { import = "lazyvim.plugins.extras.editor.snacks_explorer" },
     { import = "lazyvim.plugins.extras.dap.core" },
@@ -64,7 +65,7 @@ require("lazy").setup({
   -- Every spec resolves inside the release; a missing one is an error, never
   -- a clone.
   dev = { path = plugins, patterns = { "" }, fallback = false },
-  install = { missing = false, colorscheme = { "tokyonight" } },
+  install = { missing = false, colorscheme = { "catppuccin-mocha" } },
   lockfile = state .. "/lazy-lock.json",
   checker = { enabled = false },
   change_detection = { enabled = false },

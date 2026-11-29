@@ -46,6 +46,39 @@ in
     hash = "sha256-F8SXijbEltxTwIiZ742tGtJzT2Ml8I1gM6HmZBngryY=";
   };
 
+  # Last on PATH (inside/env says where): a base image's own 3.12 owns torch.
+  pythons = pkgs.symlinkJoin {
+    name = "fallback-pythons";
+    paths = [
+      (pbsPython {
+        version = "3.12.16";
+        release = "20261026";
+        hash = "sha256-zk9tCmz9s77W5Ewvmv/YWUPHakLiWtOiWQAvMdb7iiA=";
+      })
+      (pbsPython {
+        version = "3.13.18";
+        release = "20261026";
+        hash = "sha256-3xX+YNP/Vb+dzyWCS1VydWu4gW/5OGWic9MwHXBmqLc=";
+      })
+    ];
+    postBuild = "rm -r $out/lib";
+  };
+
+  # opencode npm-installs this next to its config when it starts; offline that
+  # blocks the UI for a minute. Locked to opencode's own version.
+  opencodePlugin =
+    let
+      lock = lib.importJSON ./opencode-plugin/package-lock.json;
+    in
+    assert lib.assertMsg (
+      lock.packages."".dependencies."@opencode-ai/plugin" == pkgs.opencode.version
+    ) "re-lock nix/opencode-plugin for opencode ${pkgs.opencode.version}";
+    pkgs.importNpmLock.buildNodeModules {
+      npmRoot = ./opencode-plugin;
+      inherit (pkgs) nodejs;
+      derivationArgs.npmFlags = [ "--ignore-scripts" ];
+    };
+
   # psycopg2 (postgres) and sqlite3 are in its environment, so it never
   # reaches for pip. nixpkgs' build carries every other driver and an arrow
   # with three cloud SDKs (it needs pyarrow only as a table format).
@@ -68,7 +101,16 @@ in
       "PYTHONPATH"
       "--unset"
       "PYTHONHOME"
+      "--add-flags"
+      "--theme tokyo-night"
+      "--set-default"
+      "PYTHON_KEYRING_BACKEND"
+      "keyring_passage.Keyring"
     ];
+    postInstall = (old.postInstall or "") + ''
+      install -m644 ${./keyring_passage.py} $out/${python.sitePackages}/keyring_passage.py
+      substituteInPlace $out/${python.sitePackages}/keyring_passage.py --replace-fail @age@ ${pkgs.age}/bin/age
+    '';
   });
 
   opencode = pkgs.opencode.overrideAttrs (old: {
@@ -119,6 +161,14 @@ in
       mkdir -p $out/tldr-pages/pages.en
       cp -r ${pages}/pages/common ${pages}/pages/linux $out/tldr-pages/pages.en/
     '';
+
+  # bat's cache, with Tokyo Night in it; delta reads the same one.
+  tokyonight = "${pkgs.vimPlugins.tokyonight-nvim}/extras/sublime/tokyonight_night.tmTheme";
+  batCache = pkgs.runCommand "bat-cache" { nativeBuildInputs = [ pkgs.bat ]; } ''
+    mkdir -p conf/themes $out
+    cp ${pkgs.vimPlugins.tokyonight-nvim}/extras/sublime/tokyonight_night.tmTheme conf/themes/
+    BAT_CONFIG_DIR=$PWD/conf BAT_CACHE_PATH=$out bat cache --build --source conf --target $out
+  '';
 
   # Full glibcLocales is 222 MB; these two are 3 MB.
   locales = pkgs.glibcLocales.override {

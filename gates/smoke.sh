@@ -92,9 +92,39 @@ t "fish config starts with no output" bash -c '[ -z "$(fish -ic true 2>&1 >/dev/
 has "fish prompt is starship's" starship fish -ic 'functions fish_prompt'
 has "nu starts, prompt is starship's" closure nu -l -c '$env.PROMPT_COMMAND | describe'
 t "nu starts with no errors" bash -c '[ -z "$(nu -l -c "1 + 1 | ignore" 2>&1)" ]'
+nu_start() {
+    tmux -L nu -f /dev/null new-session -d -x 120 -y 40 "nu -l"
+    for _ in 1 2 3 4 5 6; do sleep 1; tmux -L nu capture-pane -p | grep -q '❯' && break; done
+    tmux -L nu capture-pane -p
+    tmux -L nu kill-server
+}
+NU="$(nu_start 2>&1)"
+if grep -qi -e warning -e error <<<"$NU" || ! grep -q '❯' <<<"$NU"; then bad "interactive nu starts clean" "$NU"; else ok "interactive nu starts clean"; fi
+t "nu's two atuin bindings have their own names" bash -c 'f=~/.local/share/nushell/vendor/autoload/atuin.nu; grep -A2 "name: atuin_up" $f | grep -q "keycode: up" && [ "$(grep -c "name: atuin$" $f)" = 1 ]'
 has "nu indicator" 'nu ' env STARSHIP_SHELL=nu starship prompt
 has "pod badge" '⎈' env KUBERNETES_SERVICE_HOST=x starship prompt
 t "locale is UTF-8" bash -c 'locale -a 2>/dev/null; [ "$(printf "é" | wc -m)" = 1 ]'
+
+echo "── themes (Tokyo Night)"
+tui() { # screen of a program, with colours
+    tmux -L th -f /dev/null new-session -d -x 140 -y 45 "COLORTERM=truecolor $1"
+    tmux -L th set -as terminal-features ",*:RGB" 2>/dev/null
+    sleep "${2:-3}"; tmux -L th capture-pane -e -p; tmux -L th kill-server 2>/dev/null
+}
+has "bat" '38;2;' bash -c 'printf "def f(): return 1\n" > th.py; bat --color=always --theme tokyonight_night th.py'
+t "bat's default theme" test "$BAT_THEME" = tokyonight_night
+has "delta" tokyonight_night delta --list-syntax-themes
+t "delta config parses" bash -c 'printf -- "--- a\n+++ b\n@@ -1 +1 @@\n-x\n+y\n" | delta > /dev/null'
+has "btop (blue title, #c0caf5 text)" '38;2;(207;201;194|169;177;214|192;202;245|122;162;247|125;207;255)' tui btop 4
+has "fzf" '(48;2;22;22;30|38;2;192;202;245)' tui 'ls / | fzf'
+has "lazygit (orange active border)" '38;2;255;158;100' tui 'sh -c "git init -q lgt; cd lgt; lazygit"' 4
+has "yazi" '38;2;(169;177;214|122;162;247|125;207;255|192;202;245)' tui yazi 3
+has "sqlit (tokyo-night)" '48;2;26;27;38' tui 'sqlit' 8
+has "opencode (tokyonight)" '(26;27;38|130;170;255|192;153;255)' tui 'opencode' 12
+has "fish commands are cyan" '7dcfff' fish -ic 'echo $fish_color_command'
+has "glow" '38;2;|38;5;' bash -c 'echo "# t" > t.md; CLICOLOR_FORCE=1 glow -s tokyo-night t.md'
+has "tmux status bar" '1a1b26' bash -c 'tmux -L ts -f ~/.config/tmux/tmux.conf new-session -d; tmux -L ts show -gv status-style; tmux -L ts kill-server'
+t "no zed anywhere" bash -c '! grep -rniwq zed '$REPO' && ! ls ~/.zed_server 2>/dev/null'
 
 echo "── clipboard (OSC 52 in fish)"
 B64="$(printf 'hello' | base64)"

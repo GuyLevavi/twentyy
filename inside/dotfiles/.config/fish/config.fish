@@ -3,7 +3,7 @@
 for f in /opt/twentyy/etc/session.env $HOME/.config/twentyy/env
     test -r $f; and source $f
 end
-contains /opt/twentyy/current/bin $PATH
+contains /opt/twentyy/current/bin $PATH /opt/twentyy/current/pythons
 or set -gx PATH $HOME/.local/bin /opt/twentyy/repo/bin /opt/twentyy/current/bin $PATH
 
 # Thread pools sized to the pod's CPU quota; the fish half of limits.sh, for a

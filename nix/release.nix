@@ -12,6 +12,7 @@
 }:
 let
   local = pkgs.callPackage ./local.nix { };
+  vscode = pkgs.callPackage ./vscode.nix { };
   env = buildEnv {
     name = "twentyy-env";
     paths = packages;
@@ -25,6 +26,16 @@ runCommand "twentyy-release-${version}" { passthru = { inherit env; }; } ''
   ln -s ${env}/share/man $out/share/man
   ln -s ${env}/share/fish $out/share/fish
   ln -s ${nvim} $out/share/nvim
+  ln -s ${vscode.server} $out/share/vscode-server
+  echo ${vscode.commit} > $out/share/vscode-commit
+  ln -s ${local.batCache} $out/share/bat
+  mkdir $out/share/themes
+  cp ${local.tokyonight} $out/share/themes/tokyonight_night.tmTheme
+  mkdir $out/share/opencode
+  ln -s ${local.opencodePlugin}/node_modules $out/share/opencode/node_modules
+  cp ${./opencode-plugin/package.json} $out/share/opencode/package.json
+  cp ${./opencode-plugin/package-lock.json} $out/share/opencode/package-lock.json
+  ln -s ${local.pythons}/bin $out/pythons
   ln -s ${local.wheelhouse} $out/share/wheelhouse
   ln -s ${local.tldrCache} $out/share/tldr
   ln -s ${pkgs.bash-completion}/share/bash-completion $out/share/bash-completion

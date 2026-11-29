@@ -4,7 +4,7 @@
 [ -r ~/.config/twentyy/env ] && . ~/.config/twentyy/env
 case ":$PATH:" in
     *:/opt/twentyy/current/bin:*) ;;
-    *) export PATH="$HOME/.local/bin:/opt/twentyy/repo/bin:/opt/twentyy/current/bin:$PATH" ;;
+    *) export PATH="$HOME/.local/bin:/opt/twentyy/repo/bin:/opt/twentyy/current/bin:$PATH:/opt/twentyy/current/pythons" ;;
 esac
 for f in ~/.config/bashrc.d/*.sh; do [ -r "$f" ] && . "$f"; done
 unset f

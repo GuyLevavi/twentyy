@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Create the passage store, once per person. Asks for a new passphrase.
+set -euo pipefail
+umask 077
+d="$HOME/.passage"
+[ ! -e "$d/identities" ] || { echo "already there: $d/identities"; exit 0; }
+mkdir -p "$d/store"
+key="$(age-keygen 2>/dev/null)"
+printf '%s\n' "$key" | age-keygen -y > "$d/store/.age-recipients"
+printf '%s\n' "$key" | age -p -o "$d/identities"
+echo "done. Try: passage insert gitlab/token"

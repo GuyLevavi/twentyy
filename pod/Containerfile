@@ -5,7 +5,7 @@ FROM ${BASE}
 ADD twentyy.tar.gz /
 COPY --from=inside . /opt/twentyy/repo
 RUN mkdir -p /opt/twentyy/etc /data && chmod 775 /opt/twentyy/etc /data && chmod g+w /etc/passwd
-ENV PATH=/opt/twentyy/repo/bin:/opt/twentyy/current/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV PATH=/opt/twentyy/repo/bin:/opt/twentyy/current/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/twentyy/current/pythons
 #ENV#
 ENTRYPOINT ["/opt/twentyy/repo/libexec/entrypoint"]
 CMD []

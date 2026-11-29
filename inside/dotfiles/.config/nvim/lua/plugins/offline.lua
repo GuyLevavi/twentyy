@@ -51,9 +51,9 @@ return {
 
   {
     "neovim/nvim-lspconfig",
-    opts = {
-      inlay_hints = { enabled = false },
-      servers = {
+    opts = function(_, opts)
+      opts.inlay_hints = { enabled = false }
+      opts.servers = vim.tbl_deep_extend("force", opts.servers or {}, {
         nil_ls = { enabled = false },
         nixd = {},
         bashls = {},
@@ -62,7 +62,19 @@ return {
         -- any setting that says not to. tombi has the common schemas built in.
         taplo = { enabled = false },
         tombi = { cmd = { "tombi", "lsp", "--offline" } },
-      },
-    },
+      })
+      -- Servers a project brings along (they must match its toolchain).
+      for server, bin in pairs({
+        clangd = "clangd",
+        rust_analyzer = "rust-analyzer",
+        gopls = "gopls",
+        ts_ls = "typescript-language-server",
+        jdtls = "jdtls",
+      }) do
+        if vim.fn.executable(bin) == 1 then
+          opts.servers[server] = opts.servers[server] or {}
+        end
+      end
+    end,
   },
 }

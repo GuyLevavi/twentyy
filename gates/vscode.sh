@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Runs on the HOST: real VS Code against a network-less pod, twice.
+#   code-server   a headless browser, over a unix socket
+#   desktop       VS Code 1.115.0 in Xvfb, Remote-SSH over `podman exec`
+# In both, a probe extension in the pod asks VS Code what works.
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+[ $# -gt 0 ] || set -- code-server desktop
+. pod/lib.sh
+rc=0
+GATES="$PWD/gates"
+
+report() { # $1 pod
+    podman "${EXEC[@]}" "$1" cat /data/guy/probe.out 2>/dev/null || { echo "FAIL the probe never reported"; rc=1; return; }
+    podman "${EXEC[@]}" "$1" grep -q '^RESULT: ok' /data/guy/probe.out && return
+    rc=1
+    podman "${EXEC[@]}" "$1" bash -c 'find /data/guy/.local/share/code-server/logs /data/guy/.vscode-server/data/logs -iname "*pyright*" -o -iname "*ruff*" 2>/dev/null | while read -r f; do echo "-- $f"; tail -15 "$f"; done; tail -15 /data/guy/.local/share/code-server/logs/*/exthost*/remoteexthost.log 2>/dev/null'
+}
+code_server() {
+    local pod=twentyy-gate-cs run
+    podman kill "$pod" >/dev/null 2>&1
+    run="$RUN/gate-cs-$$"; mkdir -p "$run/res"
+    podman run -d "${POD[@]}" --name "$pod" --tmpfs /data -v "$run:/sock" \
+        -v "$GATES:/gates:ro" "$IMAGE" "${AS[@]}" bash -c \
+        'bash /gates/vscode-seed.sh; e=~/.local/share/code-server/extensions; mkdir -p $e; cp -r /gates/vscode-probe $e/twentyy.probe-0.0.1
+         (while [ ! -e ~/probe.out ]; do sleep 1; done; sleep 1; touch /sock/res/done) &
+         exec code-server --socket /sock/cs.sock --auth none --disable-telemetry --disable-update-check --disable-workspace-trust ~/w' >/dev/null
+    bridge "$run/cs.sock" 8116
+    gate_tools -c python3 -I gates/browser.py "http://127.0.0.1:8116/?folder=/data/guy/w" "$run/res/done" "$run/res/code-server.png" 300
+    unbridge
+    report "$pod"
+    podman kill "$pod" >/dev/null 2>&1
+}
+desktop() {
+    local pod=twentyy-gate-ssh run="$RUN/gate-ssh"
+    podman kill "$pod" >/dev/null 2>&1; mkdir -p "$run"
+    start_ssh_pod "$pod" "$run" --tmpfs /data -v "$GATES:/gates:ro"
+    podman "${EXEC[@]}" "$pod" bash -c 'export HOME=/data/guy; bash /gates/vscode-seed.sh; e=~/.vscode-server/extensions; mkdir -p $e; cp -r /gates/vscode-probe $e/twentyy.probe-0.0.1'
+    local data; data="$(mktemp -d)"
+    client_settings "$data" "$run/ssh_config" "$pod"
+    [ -x build-vscode/bin/code ] || nix build .#vscode-desktop -o build-vscode
+    gate_tools -c xvfb-run -a -s "-screen 0 1400x900x24" "$PWD/build-vscode/bin/code" --wait --no-sandbox --disable-gpu \
+        --user-data-dir "$data" --remote "ssh-remote+$pod" /data/guy/w > "$run/code.log" 2>&1 &
+    local ui=$!
+    for _ in $(seq 1 240); do podman "${EXEC[@]}" "$pod" test -e /data/guy/probe.out && break; sleep 1; done
+    report "$pod"
+    kill "$ui" 2>/dev/null; podman kill "$pod" >/dev/null 2>&1
+    [ $rc = 0 ] || { tail -5 "$run/code.log"; find "$data/logs" -name '*Remote*SSH*.log' -exec tail -25 {} + 2>/dev/null; }
+}
+for g; do
+    echo "── $g"
+    case "$g" in code-server) code_server ;; desktop) desktop ;; esac
+done
+exit $rc

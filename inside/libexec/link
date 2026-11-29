@@ -49,13 +49,38 @@ mv "$new" "$STATE/links"
     done
 } > "$HOME/.config/twentyy/env"
 
+# opencode's plugin dependency, vendored (see nix/local.nix outside).
+for f in node_modules package.json package-lock.json; do
+    if [ ! -e "$HOME/.config/opencode/$f" ] || [ -L "$HOME/.config/opencode/$f" ]; then
+        mkdir -p "$HOME/.config/opencode"
+        ln -sfn "$CUR/share/opencode/$f" "$HOME/.config/opencode/$f"
+    fi
+done
+
+# code-server's user settings: application-scoped ones are ignored in Machine.
+# A real file, because code-server writes it.
+cs="$HOME/.local/share/code-server/User/settings.json"
+if [ ! -e "$cs" ]; then
+    mkdir -p "${cs%/*}"
+    cp "$REPO/dotfiles/.local/share/code-server/Machine/settings.json" "$cs"
+    chmod u+w "$cs"
+fi
+
+# Microsoft's VS Code server, where Remote-WSL and Remote-SSH look for it. A
+# real directory, because the client writes its lock and log beside the files.
+vs="$HOME/.vscode-server/bin/$(cat "$CUR/share/vscode-commit")"
+mkdir -p "$vs"
+for f in "$CUR"/share/vscode-server/*; do ln -sfn "$f" "$vs/${f##*/}"; done
+
 # nu cannot eval an init at startup, so these files are generated. atuin's nu
 # hooks are jobs, which starship would count as yours.
 NU="$HOME/.local/share/nushell/vendor/autoload"
 mkdir -p "$NU"
 "$CUR/bin/starship" init nu \
     | sed 's/(job list | length)/(job list | where description? != "atuin" | length)/' > "$NU/starship.nu"
-"$CUR/bin/atuin" init nu | sed 's/job spawn {/job spawn --description atuin {/' > "$NU/atuin.nu"
+# atuin also names both its bindings "atuin", which nu warns about.
+"$CUR/bin/atuin" init nu \
+    | sed 's/job spawn {/job spawn --description atuin {/; 0,/name: atuin$/! s/name: atuin$/name: atuin_up/' > "$NU/atuin.nu"
 "$CUR/bin/zoxide" init nushell > "$NU/zoxide.nu"
 
 # `git config --global` writes here when it exists, never through our link.

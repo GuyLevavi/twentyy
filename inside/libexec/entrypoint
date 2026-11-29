@@ -56,6 +56,10 @@ eval "$lines"
 uid="$(id -u)"
 if ! getent passwd "$uid" >/dev/null 2>&1 && [ -w /etc/passwd ]; then
     printf '%s:x:%s:0:workspace user:%s:/bin/bash\n' "$user" "$uid" "$HOME" >> /etc/passwd
+elif [ -w /etc/passwd ]; then
+    # sshd logs in to the home passwd names, so it must be the PVC one.
+    pw="$(awk -F: -v OFS=: -v u="$uid" -v h="$HOME" '$3 == u { $6 = h } 1' /etc/passwd)" \
+        && printf '%s\n' "$pw" > /etc/passwd
 fi
 
 "$REPO/libexec/link" > /dev/null || warn "twentyy link failed, \$HOME is incomplete"

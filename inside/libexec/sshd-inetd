@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# sshd on stdin/stdout, so VS Code Remote-SSH (or any ssh) can attach to a
+# workload with no exposed port: the session rides inside `runai exec`. It runs
+# as the pod's own user, with no root and no sudo, and lets only that user in:
+#   ProxyCommand runai exec -i <workload> -- /opt/twentyy/repo/libexec/sshd-inetd
+# Never with a pty: it would corrupt the protocol.
+set -euo pipefail
+BIN=/opt/twentyy/current/bin
+# exec resets HOME; the entrypoint wrote the PVC one down.
+# shellcheck source=/dev/null
+[ ! -r /opt/twentyy/etc/session.env ] || . /opt/twentyy/etc/session.env
+getent passwd "$(id -u)" >/dev/null || { echo "sshd-inetd: uid $(id -u) is not in /etc/passwd (the entrypoint adds it)" >&2; exit 1; }
+umask 077
+dir="${SSH_BRIDGE_KEYDIR:-/tmp/ssh-bridge-$(id -u)}"
+mkdir -p "$dir"
+[ -f "$dir/key" ] || "$BIN/ssh-keygen" -q -t ed25519 -N "" -f "$dir/key"
+# What image ENV gives an exec, which sshd would drop.
+set_env="PATH=$PATH"
+while IFS= read -r l; do set_env="$set_env $l"; done < <(grep -E '^[A-Z_][A-Z0-9_]*=[^ ]+$' /opt/twentyy/repo/env)
+exec "$BIN/sshd" -i -f /dev/null -h "$dir/key" \
+    -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o PubkeyAuthentication=yes \
+    -o "AuthorizedKeysFile=$HOME/.ssh/authorized_keys" -o StrictModes=no -o UsePAM=no \
+    -o PidFile=/dev/null -o LogLevel=ERROR -o "SetEnv=$set_env"

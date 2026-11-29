@@ -151,6 +151,42 @@ local function run()
   local srcs = table.concat(require("blink.cmp.config").sources.default, ",")
   check("blink sources", srcs == "lsp,path,snippets", srcs)
 
+  -- typing in insert mode must not raise a progress popup per keystroke
+  do
+    vim.cmd.edit("t.py")
+    attached("basedpyright")
+    sleep(1500)
+    local seen, raw = 0, 0
+    local Manager = require("noice.message.manager")
+    local prog = require("noice.lsp.progress")
+    local id = vim.api.nvim_create_autocmd("LspProgress", { callback = function() raw = raw + 1 end })
+    keys("Go")
+    for c in ("zeta = undefined_name + 1"):gmatch(".") do
+      vim.api.nvim_input(c == " " and "<Space>" or c)
+      sleep(120)
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        local ok, lines = pcall(vim.api.nvim_buf_get_lines, vim.api.nvim_win_get_buf(win), 0, -1, false)
+        local cfg = vim.api.nvim_win_get_config(win)
+        if ok and cfg.relative ~= "" and table.concat(lines, " "):find("basedpyright", 1, true) then seen = seen + 1 end
+      end
+    end
+    vim.api.nvim_del_autocmd(id)
+    keys("<Esc>")
+    check("no basedpyright popup while typing", seen == 0, seen .. " frames, " .. raw .. " progress events")
+    vim.cmd("silent! undo")
+    vim.bo.modified = false
+    local _, _ = Manager, prog
+  end
+  check("colorscheme is catppuccin-mocha", vim.g.colors_name == "catppuccin-mocha", vim.g.colors_name)
+  do -- mini.surround, LazyVim's gs* keys
+    vim.cmd("enew!")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "word" })
+    keys("0gsaiw)")
+    sleep(500)
+    check("gsa adds a surround", vim.api.nvim_get_current_line() == "(word)", vim.api.nvim_get_current_line())
+    vim.bo.modified = false
+  end
+
   -- 6. clipboard
   check("clipboard is OSC 52", type(vim.g.clipboard) == "table" and vim.g.clipboard.name == "OSC 52")
   check("yank-only clipboard", vim.o.clipboard == "")

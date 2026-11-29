@@ -1,0 +1,12 @@
+[theme]
+name = "tokyonight"
+
+[colors]
+Base = "#c0caf5"
+Title = "#7aa2f7"
+Annotation = "#565f89"
+Guidance = "#565f89"
+Important = "#ff9e64"
+AlertInfo = "#9ece6a"
+AlertWarn = "#e0af68"
+AlertError = "#f7768e"
