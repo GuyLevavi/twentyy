@@ -99,13 +99,9 @@ access tokens with `api` scope over HTTPS.
 
 ## Still open
 
-1. The text of `pod/vscode-launcher`, and how the vscode base's original entrypoint starts.
-2. `head -c 1000000 /dev/urandom | tee /tmp/b | runai exec -i <ws> -- sha256sum; sha256sum /tmp/b`
-3. `apt-get update` and `apt-get install -s build-essential libgl1 uidmap` in a noble container.
-4. Maximum generic package size (upload a 2 GB file).
-5. On a GPU pod: `/sbin/ldconfig -p | grep nvidia-ml`, and CUDA from an opencode command.
-6. Fish copy: which one fails, in tmux or not.
-7. Whether each person may have a private GitLab repo, for syncing a passage store.
+`QUESTIONS-2.md` has them, in the order they matter. Remote-SSH (and so sshd in pods) is a
+convenience for desktop VS Code now that Zed is gone. code-server in the browser is the main way in,
+so the real `runai exec -i` check is not asked again.
 
 ## `local/` in the inner repo
 
