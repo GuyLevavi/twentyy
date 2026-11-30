@@ -4,7 +4,7 @@ rg fd bat eza git git-lfs delta lazygit jq yq btop dust sd tree file less just h
 yazi chafa resvg magick pdftoppm tldr glow
 strace lsof readelf patchelf patch killall procs
 openssl ssh sshd scp curl dig ip socat xh nginx
-nvim vi vim tree-sitter nixd nixfmt statix basedpyright basedpyright-langserver ruff bash-language-server
+nvim vi vim tree-sitter basedpyright basedpyright-langserver ruff bash-language-server
 yaml-language-server vscode-json-language-server lua-language-server taplo tombi package-version-server
 markdown-oxide debugpy-adapter stylua shellcheck shfmt
 opencode ocr bwrap passage age

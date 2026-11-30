@@ -8,7 +8,7 @@ Nothing here has a network. `~/play` is yours to break; `./pod.sh reset` starts 
 - insert mode: type; no basedpyright popups
 - surround: `gsaiw"` add, `gsd"` delete, `gsr"'` replace
 - debug: `<space>db` on `print`, then `<space>dc`
-- `total.nu`, `shell.nix`, `ci.yaml`, `pyproject.toml`, `README.md`: colours and errors
+- `total.nu`, `ci.yaml`, `pyproject.toml`, `README.md`: colours and errors
 
 ## git
 - `lazygit` in `shop`: two edits waiting, diffs through delta; branch `discount`

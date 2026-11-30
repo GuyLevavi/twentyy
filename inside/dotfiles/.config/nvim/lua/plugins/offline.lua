@@ -54,8 +54,6 @@ return {
     opts = function(_, opts)
       opts.inlay_hints = { enabled = false }
       opts.servers = vim.tbl_deep_extend("force", opts.servers or {}, {
-        nil_ls = { enabled = false },
-        nixd = {},
         bashls = {},
         markdown_oxide = {},
         -- taplo fetches the schemastore.org catalog on start, before it reads

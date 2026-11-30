@@ -1,4 +1,4 @@
-# Desktop prompt (/etc/nixos home/shell.nix): starship's no-runtime-versions
+# Desktop prompt: starship's no-runtime-versions
 # preset without "via"/"with", plus the overrides below. Generated with the
 # starship in the closure (1.26.0); no Noctalia palette in the gap.
 add_newline = false

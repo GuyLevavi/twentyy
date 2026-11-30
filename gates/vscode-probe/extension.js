@@ -69,6 +69,10 @@ async function run() {
   d = await open("bad.json")
   check("json reports an error", await until(30000, () => vscode.languages.getDiagnostics(d.uri).length))
 
+  const gl = vscode.extensions.getExtension("gitlab.gitlab-workflow")
+  check("GitLab Workflow activates", gl && (await until(40000, async () => { await gl.activate(); return gl.isActive })))
+  check("GitLab Workflow has its commands", (await vscode.commands.getCommands(true)).filter((c) => /^gl\./.test(c)).length > 20)
+
   // debugpy: a real breakpoint
   let stopped
   vscode.debug.registerDebugAdapterTrackerFactory("*", { createDebugAdapterTracker: () => ({ onDidSendMessage: (m) => { if (m.type === "event" && m.event === "stopped") stopped = m.body.reason } }) })

@@ -11,7 +11,6 @@ git init -q . 2>/dev/null
 printf '# Title\n\n| a | b |\n|---|---|\n| 1 | 2 |\n' > t.md
 printf 'import os\nx = 1\ny = x + 1\nprint(y, os)\n' > t.py
 printf 'let x = 1\n$x + 1\n' > t.nu
-printf '{ x = 1; }\n' > t.nix
 printf 'a: 1\n' > t.yaml
 printf '{"a": 1}\n' > t.json
 printf 'a = 1\n' > t.toml

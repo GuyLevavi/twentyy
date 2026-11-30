@@ -53,7 +53,7 @@ let
   grammars = [
     "bash" "c" "cpp" "css" "diff" "dockerfile" "dtd" "fish" "git_config" "gitcommit"
     "gitignore" "go" "html" "javascript" "jsdoc" "json" "json5" "lua" "luadoc"
-    "luap" "make" "markdown" "markdown_inline" "ninja" "nix" "nu" "powershell"
+    "luap" "make" "markdown" "markdown_inline" "ninja" "nu" "powershell"
     "printf" "python" "query" "regex" "rst" "sql" "toml" "tsx" "typescript"
     "vim" "vimdoc" "xml" "yaml"
   ];

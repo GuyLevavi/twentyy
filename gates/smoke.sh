@@ -16,7 +16,7 @@ cd "$HOME" || exit 1
 echo "── pod"
 t "HOME is on the PVC, from the hostname" test "$HOME" = /data/guy
 has "PID 1 is tini" tini cat /proc/1/comm
-t "no nix binary shipped" bash -c '! command -v nix && ! command -v nix-store'
+t "nothing of Nix on PATH" bash -c 'for c in nix nix-store nix-env nixd nixfmt statix nil; do ! command -v $c || exit 1; done'
 t "image ENV is complete" bash -c 'while IFS= read -r l; do case "$l" in [A-Z]*=*) k=${l%%=*}; [ "${!k-x}" = "${l#*=}" ] || { echo "$k=${!k-unset}"; exit 1; };; esac; done < /opt/twentyy/repo/env'
 t "ENV names only paths that exist" bash -c 'for p in $LOCALE_ARCHIVE $PIP_FIND_LINKS ${TERMINFO_DIRS%%:*}; do [ -e "$p" ] || { echo $p; exit 1; }; done'
 t "an exec session finds the home" env -i PATH="$PATH" bash -c '. /opt/twentyy/etc/session.env && test "$HOME" = /data/guy'
@@ -60,8 +60,6 @@ openssl version
 ssh -V
 basedpyright --version
 ruff --version
-nixd --version
-nixfmt --version
 taplo --version
 lua-language-server --version
 shellcheck --version
@@ -125,6 +123,7 @@ has "opencode (tokyonight)" '(26;27;38|130;170;255|192;153;255)' tui 'opencode' 
 has "fish commands are cyan" '7dcfff' fish -ic 'echo $fish_color_command'
 has "glow" '38;2;|38;5;' bash -c 'echo "# t" > t.md; CLICOLOR_FORCE=1 glow -s tokyo-night t.md'
 has "tmux status bar" '1a1b26' bash -c 'tmux -L ts -f ~/.config/tmux/tmux.conf new-session -d; tmux -L ts show -gv status-style; tmux -L ts kill-server'
+t "no Nix in nvim or VS Code" bash -c '! ls -d '$CUR'/share/nvim/site/{parser/nix.so,queries/nix} 2>/dev/null && ! grep -rqE "nixd|nixfmt|statix|nil_ls|lang.nix|nix-ide" '$REPO'/dotfiles'
 t "no zed anywhere" bash -c '! grep -rniwq zed '$REPO' && ! ls ~/.zed_server 2>/dev/null'
 
 echo "── clipboard (OSC 52 in fish)"

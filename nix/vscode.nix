@@ -80,6 +80,12 @@ let
     # git, environment
     mhutchie.git-graph
     mkhl.direnv
+    # More than half of it is source maps.
+    (runCommand "vscode-gitlab-workflow" { passthru.extId = "gitlab.gitlab-workflow"; } ''
+      mkdir -p $out/share/vscode/extensions
+      tar -C ${gitlab.gitlab-workflow}/share/vscode/extensions --exclude='*.map' -c gitlab.gitlab-workflow \
+        | tar -C $out/share/vscode/extensions -x
+    '')
 
     # looking at files
     mechatroner.rainbow-csv

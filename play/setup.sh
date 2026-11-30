@@ -37,7 +37,6 @@ if __name__ == "__main__":
     print(os.getpid(), cart.total())
 P
     printf '[project]\nname = "shop"\nversion = "0.1.0"\nrequires-python = ">=3.12"\n\n[tool.ruff]\nline-length = 100\n' > pyproject.toml
-    printf '{ pkgs ? import <nixpkgs> { } }:\npkgs.mkShell { packages = [ pkgs.jq ]; }\n' > shell.nix
     printf 'name: ci\non: [push]\njobs:\n  test:\n    runs-on: x\n' > ci.yaml
     printf 'def total [items: table<price: float, qty: int>] {\n    $items | each { |i| $i.price * $i.qty } | math sum\n}\n[[price qty]; [3.5 2] [12.0 1]] | total $in\n' > total.nu
     printf '#!/usr/bin/env bash\nset -eu\nfor f in *.py; do wc -l "$f"; done\n' > count.sh

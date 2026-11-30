@@ -101,11 +101,12 @@ local function run()
   require("lazy").load({ plugins = { "nvim-treesitter" } })
   local opts = require("lazy.core.plugin").values(Config.plugins["nvim-treesitter"], "opts", false)
   local missing = vim.tbl_filter(function(l) return not LazyVim.treesitter.have(l) end, opts.ensure_installed)
+  check("no Nix support", not vim.tbl_contains(opts.ensure_installed, "nix") and vim.fn.executable("nixd") == 0)
   check("every wanted parser is installed", #missing == 0 and #opts.ensure_installed > 25, #opts.ensure_installed .. " wanted, missing: " .. table.concat(missing, ","))
   -- What LazyVim asks for before we filter: nothing may have been dropped.
   local all = {}
   for _, f in ipairs(vim.fn.glob("/opt/twentyy/current/share/nvim/site/parser/*.so", true, true)) do all[#all + 1] = vim.fn.fnamemodify(f, ":t:r") end
-  local raw = { "bash", "c", "diff", "html", "javascript", "jsdoc", "json", "json5", "lua", "luadoc", "luap", "markdown", "markdown_inline", "ninja", "nix", "nu", "printf", "python", "query", "regex", "rst", "toml", "tsx", "typescript", "vim", "vimdoc", "xml", "yaml" }
+  local raw = { "bash", "c", "diff", "html", "javascript", "jsdoc", "json", "json5", "lua", "luadoc", "luap", "markdown", "markdown_inline", "ninja", "nu", "printf", "python", "query", "regex", "rst", "toml", "tsx", "typescript", "vim", "vimdoc", "xml", "yaml" }
   local lost = vim.tbl_filter(function(l) return not vim.tbl_contains(all, l) end, raw)
   check("LazyVim's own list is fully shipped", #lost == 0, table.concat(lost, ","))
   local noq = {}
@@ -122,7 +123,6 @@ local function run()
     { "t.py", "basedpyright" },
     { "t.py", "ruff" },
     { "t.nu", "nushell" },
-    { "t.nix", "nixd" },
     { "t.yaml", "yamlls" },
     { "t.json", "jsonls" },
     { "t.toml", "tombi" },

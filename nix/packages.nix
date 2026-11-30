@@ -87,9 +87,6 @@ with pkgs;
   tree-sitter
   basedpyright
   ruff
-  nixd
-  nixfmt
-  statix
   bash-language-server
   yaml-language-server
   lua-language-server
