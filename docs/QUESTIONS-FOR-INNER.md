@@ -65,12 +65,16 @@ Both have diverged, and twentyy rewrites them as one `SETUP.ps1`.
     or its server won't match. Can people keep VS Code from auto-updating (policy or setting)?
     Did the pinned server and .vsix seeding work in twentyx, or what was patched?
 14. Which VS Code extensions are used day to day (`code --list-extensions` on Windows)?
-    Any missing from the image today?
-15. Zed: is it still used? If so, does remote into WSL and into pods work offline, and what
+    Any missing from the image today? twentyy adds GitLab Workflow and ships no Nix
+    tooling at all (Nix stays outside).
+15. **GitLab Workflow** needs the GitLab URL and a personal access token with `api` scope.
+    Your GitLab version (`curl -s https://<gitlab>/api/v4/version` with a token, or Help in
+    the UI), and is an `api`-scope token allowed?
+16. Zed: is it still used? If so, does remote into WSL and into pods work offline, and what
     was patched?
-16. Anything about `\\wsl.localhost\...` paths, path mapping, or first-boot output
+17. Anything about `\\wsl.localhost\...` paths, path mapping, or first-boot output
     breaking a script.
-17. The Windows user names, and the Linux user name in each distro.
+18. The Windows user names, and the Linux user name in each distro.
 
 ## 3. Pods
 

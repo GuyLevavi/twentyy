@@ -30,6 +30,7 @@ where a step assumed them, and dead Nix code inside confused the inner agent.
 |---|---|---|---|
 | `flake.nix`, `flake.lock`, `nix/` | yes | **never** | no |
 | `nix` binary, `nix-store`, `nixos-rebuild` | outside machine only | **never** | **not shipped** |
+| Nix editor tooling (nixd, nil, nixfmt, the Nix IDE extension, LazyVim `lang.nix`) | outside machine only | **never** | **not shipped**: nobody inside edits Nix |
 | `/nix/store/...` paths | build output | **never in any file** | yes, it's the payload |
 | `inside/` (dotfiles, bin, CI, Windows, publish) | yes, the source | yes, it **is** the repo | `bin/` copied in |
 
