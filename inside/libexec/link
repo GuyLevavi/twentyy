@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Link dotfiles/ into $HOME. A symlink is ours, a real file is yours:
+#   missing or a symlink   -> linked
+#   a real file            -> left alone, listed
+#   a link we made whose dotfile is gone -> listed, not deleted (yet)
+set -euo pipefail
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+CUR=/opt/twentyy/current
+STATE="$HOME/.local/state/twentyy"
+mkdir -p "$STATE" "$HOME/.config/twentyy"
+linked=0 kept=0
+
+new="$STATE/links.new"
+: > "$new"
+while IFS= read -r rel; do
+    src="$REPO/dotfiles/$rel" dst="$HOME/$rel"
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+        printf 'yours, kept: ~/%s\n' "$rel"
+        kept=$((kept + 1))
+        continue
+    fi
+    mkdir -p "$(dirname "$dst")"
+    ln -sfn "$src" "$dst"
+    printf '%s\n' "$rel" >> "$new"
+    linked=$((linked + 1))
+done < <(cd "$REPO/dotfiles" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
+
+if [ -f "$STATE/links" ]; then
+    while IFS= read -r rel; do
+        if [ -L "$HOME/$rel" ] && [ ! -e "$HOME/$rel" ]; then
+            printf 'dangling, delete it: ~/%s\n' "$rel"
+            printf '%s\n' "$rel" >> "$new"
+        fi
+    done < "$STATE/links"
+fi
+mv "$new" "$STATE/links"
+
+# The environment, as lines bash and fish both parse, plus the one CA bundle
+# that exists: Nix-built tools are told where it is, they do not look.
+{
+    sed -n 's/^\([A-Z_][A-Z0-9_]*\)=\(.*\)$/export \1="\2"/p' "$REPO/env"
+    for ca in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt; do
+        [ -r "$ca" ] || continue
+        for v in SSL_CERT_FILE NIX_SSL_CERT_FILE CURL_CA_BUNDLE REQUESTS_CA_BUNDLE \
+            PIP_CERT GIT_SSL_CAINFO NODE_EXTRA_CA_CERTS; do
+            printf 'export %s="%s"\n' "$v" "$ca"
+        done
+        break
+    done
+} > "$HOME/.config/twentyy/env"
+
+# opencode's plugin dependency, vendored (see nix/local.nix outside).
+for f in node_modules package.json package-lock.json; do
+    if [ ! -e "$HOME/.config/opencode/$f" ] || [ -L "$HOME/.config/opencode/$f" ]; then
+        mkdir -p "$HOME/.config/opencode"
+        ln -sfn "$CUR/share/opencode/$f" "$HOME/.config/opencode/$f"
+    fi
+done
+
+# code-server's user settings: application-scoped ones are ignored in Machine.
+# A real file, because code-server writes it.
+cs="$HOME/.local/share/code-server/User/settings.json"
+if [ ! -e "$cs" ]; then
+    mkdir -p "${cs%/*}"
+    cp "$REPO/dotfiles/.local/share/code-server/Machine/settings.json" "$cs"
+    chmod u+w "$cs"
+fi
+
+# Microsoft's VS Code server, where Remote-WSL and Remote-SSH look for it. A
+# real directory, because the client writes its lock and log beside the files.
+vs="$HOME/.vscode-server/bin/$(cat "$CUR/share/vscode-commit")"
+mkdir -p "$vs"
+for f in "$CUR"/share/vscode-server/*; do ln -sfn "$f" "$vs/${f##*/}"; done
+
+# The Jupyter extension's scratch directory; its own is read-only. .bashrc
+# remakes it after a reboot.
+[ -d /tmp/twentyy-jupyter ] || mkdir -m 700 /tmp/twentyy-jupyter 2>/dev/null || true
+
+# nu cannot eval an init at startup, so these files are generated. atuin's nu
+# hooks are jobs, which starship would count as yours.
+NU="$HOME/.local/share/nushell/vendor/autoload"
+mkdir -p "$NU"
+"$CUR/bin/starship" init nu \
+    | sed 's/(job list | length)/(job list | where description? != "atuin" | length)/' > "$NU/starship.nu"
+# atuin also names both its bindings "atuin", which nu warns about.
+"$CUR/bin/atuin" init nu \
+    | sed 's/job spawn {/job spawn --description atuin {/; 0,/name: atuin$/! s/name: atuin$/name: atuin_up/' > "$NU/atuin.nu"
+"$CUR/bin/carapace" _carapace nushell > "$NU/carapace.nu"
+"$CUR/bin/zoxide" init nushell > "$NU/zoxide.nu"
+
+# `git config --global` writes here when it exists, never through our link.
+[ -e "$HOME/.gitconfig" ] || : > "$HOME/.gitconfig"
+printf 'linked %s, kept %s of yours\n' "$linked" "$kept"

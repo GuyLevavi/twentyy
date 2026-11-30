@@ -1,0 +1,14 @@
+# Previews: yazi asks the terminal what it can draw, through tmux too (WezTerm
+# answers, so it gets real images over `runai exec`); with no answer it falls
+# back to chafa's blocks. Video thumbnails come from ffmpeg, PDF from pdftoppm,
+# SVG from resvg, HEIC/JXL/fonts from ImageMagick. All are in the release.
+[preview]
+max_width = 1200
+max_height = 1200
+image_delay = 60
+
+[opener]
+win = [{ run = 'explorer.exe "$(wslpath -w -- "$1")"', desc = "Open in Windows", orphan = true, for = "linux" }]
+
+[open]
+append_rules = [{ url = "*", use = ["win"] }]

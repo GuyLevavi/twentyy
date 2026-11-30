@@ -1,0 +1,11 @@
+# The local stand-in for what inner's CI does with `crane append`: a base image,
+# the release tar at /, the inner repo at /opt/twentyy/repo, fixed ENV.
+ARG BASE
+FROM ${BASE}
+ADD twentyy.tar.gz /
+COPY --from=inside . /opt/twentyy/repo
+RUN mkdir -p /opt/twentyy/etc /data && chmod 775 /opt/twentyy/etc /data && chmod g+w /etc/passwd
+ENV PATH=/opt/twentyy/repo/bin:/opt/twentyy/current/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/twentyy/current/pythons
+#ENV#
+ENTRYPOINT ["/opt/twentyy/repo/libexec/entrypoint"]
+CMD []

@@ -1,0 +1,5 @@
+build-*
+result*
+dist/
+gates/hostile.so
+gates/vscode-extensions

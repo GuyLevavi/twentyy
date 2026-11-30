@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# btop's NVIDIA support dlopens libnvidia-ml.so.1, which belongs to the host's
+# driver and is not where a Nix-built btop looks. Preload just that file: the
+# base's whole library directory would bring its glibc along.
+for f in /usr/lib/x86_64-linux-gnu /usr/lib64 /usr/lib/wsl/lib /usr/local/nvidia/lib64 /run/nvidia/driver/usr/lib/x86_64-linux-gnu; do
+    if [ -r "$f/libnvidia-ml.so.1" ]; then
+        export LD_PRELOAD="$f/libnvidia-ml.so.1${LD_PRELOAD:+:$LD_PRELOAD}"
+        break
+    fi
+done
+exec /opt/twentyy/current/bin/btop "$@"

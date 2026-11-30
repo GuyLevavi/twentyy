@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Pod entrypoint: resolve who and where once, link $HOME, hand over to the base.
+#
+# A `runai exec` never passes through here and starts with HOME=/, so what is
+# resolved is written to /opt/twentyy/etc/session.env, which shells source.
+set -euo pipefail
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+CUR=/opt/twentyy/current
+warn() { printf '\033[33mwarn:\033[0m %s\n' "$*" >&2; }
+
+# PID 1 must reap: an orphan of a dropped exec session otherwise keeps its PID
+# until pids.max is spent and nothing can fork.
+if [ "$$" -eq 1 ] && [ -z "${TWENTYY_UNDER_INIT:-}" ] && [ -x "$CUR/bin/tini" ]; then
+    export TWENTYY_UNDER_INIT=1
+    exec "$CUR/bin/tini" -g -- "$0" "$@"
+fi
+# shellcheck source=inside/libexec/limits.sh
+. "$REPO/libexec/limits.sh"
+
+# The hostname is <user>-<workspace>-<n>-<n>; SESSION_USER overrides.
+host="$(cat /proc/sys/kernel/hostname)"
+stem="$(printf '%s' "$host" | sed -E 's/(-[0-9]+)+$//')"
+if [ -n "${SESSION_USER:-}" ]; then
+    user="$SESSION_USER" source=SESSION_USER
+elif [ "$stem" != "$host" ]; then
+    user="${stem%%-*}" source=hostname
+else
+    user="${USERNAME:-${USER:-jensen}}" source=fallback
+fi
+
+# $HOME moves to the PVC wholesale: listing what to rescue always misses a tool.
+home="" durable=no
+if [ -n "${SESSION_HOME:-}" ]; then
+    home="$SESSION_HOME" durable=yes
+else
+    for base in /data /code; do
+        if [ -d "$base" ] && [ -w "$base" ]; then
+            home="$base/$user" durable=yes
+            break
+        fi
+    done
+fi
+if [ -z "$home" ]; then
+    home="/tmp/twentyy-home-$user"
+    warn "no writable /data or /code: this session is EPHEMERAL ($home)"
+fi
+mkdir -p "$home"
+
+lines="$(printf 'export %s="%s"\n' HOME "$home" SESSION_USER "$user" \
+    SESSION_USER_SOURCE "$source" SESSION_DURABLE "$durable")"
+eval "$lines"
+{ printf '%s\n' "$lines" > /opt/twentyy/etc/session.env; } 2>/dev/null \
+    || warn "cannot write session.env: exec sessions will not find $home"
+
+# OpenShift's arbitrary UID has no passwd entry.
+uid="$(id -u)"
+if ! getent passwd "$uid" >/dev/null 2>&1 && [ -w /etc/passwd ]; then
+    printf '%s:x:%s:0:workspace user:%s:/bin/bash\n' "$user" "$uid" "$HOME" >> /etc/passwd
+elif [ -w /etc/passwd ]; then
+    # sshd logs in to the home passwd names, so it must be the PVC one.
+    pw="$(awk -F: -v OFS=: -v u="$uid" -v h="$HOME" '$3 == u { $6 = h } 1' /etc/passwd)" \
+        && printf '%s\n' "$pw" > /etc/passwd
+fi
+
+"$REPO/libexec/link" > /dev/null || warn "twentyy link failed, \$HOME is incomplete"
+# shellcheck source=/dev/null
+[ ! -r "$HOME/.config/twentyy/env" ] || . "$HOME/.config/twentyy/env"
+[ "${TWENTYY_PIDS_WATCH:-1}" = 0 ] || "$REPO/libexec/pids" --watch < /dev/null > /dev/null 2>&1 &
+
+[ $# -eq 0 ] || exec "$@"
+# shellcheck disable=SC2086 # a command line recorded from the base's config
+[ -z "${BASE_ENTRYPOINT:-}" ] || exec ${BASE_ENTRYPOINT}
+exec /bin/bash -l

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# sqlit with its saved passwords in passage. Asks for the passage passphrase
+# once, here: inside the TUI there is no terminal left to ask on. The unlocked
+# identity lives in this process' environment only.
+set -euo pipefail
+# shellcheck source=/dev/null
+[ ! -r /opt/twentyy/etc/session.env ] || . /opt/twentyy/etc/session.env
+id="${PASSAGE_IDENTITIES_FILE:-$HOME/.passage/identities}"
+if [ -z "${TWENTYY_AGE_IDENTITY:-}" ] && [ -r "$id" ]; then
+    if grep -aqE '^(age-encryption.org/|-----BEGIN AGE)' "$id"; then
+        if [ -t 0 ] && [ -t 2 ] && [ -n "$(find "${PASSAGE_DIR:-$HOME/.passage/store}/sqlit" -name '*.age' -print -quit 2>/dev/null)" ]; then
+            TWENTYY_AGE_IDENTITY="$(/opt/twentyy/current/bin/age -d "$id")" || TWENTYY_AGE_IDENTITY=
+        fi
+    else
+        TWENTYY_AGE_IDENTITY="$(cat "$id")"
+    fi
+    export TWENTYY_AGE_IDENTITY
+fi
+exec /opt/twentyy/current/bin/sqlit "$@"
