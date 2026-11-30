@@ -6,6 +6,7 @@ case ":$PATH:" in
     *:/opt/twentyy/current/bin:*) ;;
     *) export PATH="$HOME/.local/bin:/opt/twentyy/repo/bin:/opt/twentyy/current/bin:$PATH:/opt/twentyy/current/pythons" ;;
 esac
+[ -d /tmp/twentyy-jupyter ] || mkdir -m 700 /tmp/twentyy-jupyter 2>/dev/null
 for f in ~/.config/bashrc.d/*.sh; do [ -r "$f" ] && . "$f"; done
 unset f
 [ -r /opt/twentyy/repo/libexec/limits.sh ] && . /opt/twentyy/repo/libexec/limits.sh

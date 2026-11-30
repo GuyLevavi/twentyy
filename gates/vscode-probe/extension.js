@@ -32,11 +32,14 @@ async function run() {
   check("VS Code is 1.115.0", vscode.version === "1.115.0", vscode.version)
   check("theme is Tokyo Night", vscode.workspace.getConfiguration("workbench").get("colorTheme") === "Tokyo Night")
   check("marketplace auto-update is off", vscode.workspace.getConfiguration("extensions").get("autoUpdate") === false)
-  for (const id of ["charliermarsh.ruff", "detachhead.basedpyright", "jnoortheen.nix-ide", "redhat.vscode-yaml", "tombi-toml.tombi",
-    "mads-hartmann.bash-ide-vscode", "thenuprojectcontributors.vscode-nushell-lang", "sumneko.lua", "sst-dev.opencode"]) {
-    const e = vscode.extensions.all.find((x) => x.id.toLowerCase() === id)
-    check(`extension ${id}`, !!e, e && e.packageJSON.version)
-  }
+  const want = fs.readFileSync("/gates/vscode-extensions", "utf8").toLowerCase().split(/\s+/).filter(Boolean)
+  const have = new Set(vscode.extensions.all.map((x) => x.id.toLowerCase()))
+  const gone = want.filter((w) => !have.has(w))
+  check(`all ${want.length} extensions are there`, want.length > 40 && !gone.length, gone.join(" "))
+  check("no nix extension", !have.has("jnoortheen.nix-ide"))
+  const themes = vscode.extensions.all.flatMap((e) => (e.packageJSON.contributes && e.packageJSON.contributes.themes || []).map((t) => t.label || t.id))
+  for (const t of ["Tokyo Night", "Catppuccin Mocha", "Dracula", "Gruvbox Dark Hard", "Nord", "One Dark Pro", "Kanagawa", "Everforest", "Ros", "GitHub Dark", "Ayu"])
+    check(`theme ${t}`, themes.some((x) => x.toLowerCase().includes(t.toLowerCase())))
 
   let d = await open("bad.py")
   check("basedpyright reports a type error", await until(60000, () => diag(d, "pyright").some((x) => /str|int|assign/i.test(x.message))), diag(d, "pyright").map((x) => x.message)[0])
@@ -52,9 +55,6 @@ async function run() {
   check("ruff formats python", fmt)
   check("the ruff running is the release's", procs().some((p) => /ruff/.test(p) && /ruff-0|current\/bin\/ruff/.test(p) && !/extensions/.test(p.split(" ")[0])), procs().filter((p) => /\bruff\b/.test(p))[0])
 
-  d = await open("bad.nix")
-  check("nixd reports a syntax error", await until(30000, () => vscode.languages.getDiagnostics(d.uri).length), vscode.languages.getDiagnostics(d.uri).map((x) => x.message)[0])
-  check("nixd is running", procs().some((p) => /\/nixd/.test(p)))
   d = await open("bad.toml")
   check("tombi reports a TOML error", await until(30000, () => vscode.languages.getDiagnostics(d.uri).length), vscode.languages.getDiagnostics(d.uri).map((x) => x.source + ": " + x.message)[0])
   check("tombi is offline", procs().some((p) => /tombi.*--offline/.test(p)), procs().filter((p) => /tombi/.test(p))[0])
@@ -68,6 +68,37 @@ async function run() {
   check("yaml reports an error", await until(30000, () => diag(d, "yaml").length), diag(d, "yaml").map((x) => x.message)[0])
   d = await open("bad.json")
   check("json reports an error", await until(30000, () => vscode.languages.getDiagnostics(d.uri).length))
+
+  // debugpy: a real breakpoint
+  let stopped
+  vscode.debug.registerDebugAdapterTrackerFactory("*", { createDebugAdapterTracker: () => ({ onDidSendMessage: (m) => { if (m.type === "event" && m.event === "stopped") stopped = m.body.reason } }) })
+  const prog = vscode.Uri.file(path.join(process.env.HOME, "w", "dbg.py"))
+  vscode.debug.addBreakpoints([new vscode.SourceBreakpoint(new vscode.Location(prog, new vscode.Position(1, 0)))])
+  const started = await vscode.debug.startDebugging(vscode.workspace.workspaceFolders[0], { type: "debugpy", request: "launch", name: "t", program: prog.fsPath, console: "internalConsole", python: "python3.12" })
+  check("debugging starts", started)
+  check("debugpy stops on a breakpoint", (await until(60000, () => stopped)) === "breakpoint", stopped)
+  await vscode.debug.stopDebugging()
+
+  // Jupyter: a real kernel, chosen as "Python Environments" offers it
+  const jupyter = await vscode.extensions.getExtension("ms-toolsai.jupyter").activate()
+  const python = await vscode.extensions.getExtension("ms-python.python").activate()
+  await python.environments.refreshEnvironments()
+  for (const v of ["3.12", "3.11", "3.13", "3.10"]) {
+    const minor = +v.split(".")[1]
+    const pick = () => python.environments.known.find((e) => e.version && e.version.major === 3 && e.version.minor === minor)
+    check(`VS Code finds Python ${v}`, await until(30000, pick), pick() ? pick().path : python.environments.known.map((e) => e.path).join(" "))
+    if (!pick()) continue
+    const nbUri = vscode.Uri.file(path.join(process.env.HOME, "w", `nb${v}.ipynb`))
+    let nb, why = ""
+    const t0 = Date.now()
+    await until(60000, async () => { try { nb = await jupyter.openNotebook(nbUri, pick()); return true } catch (e) { why = e.message || String(e) } })
+    if (!nb) { check(`notebook opens on ${v}`, false, why); continue }
+    const text = () => nb.getCells().flatMap((c) => c.outputs).flatMap((o) => o.items).map((i) => Buffer.from(i.data).toString()).join("|")
+    cmd("notebook.execute").then(undefined, () => {})
+    const good = await until(90000, () => text().includes(`answer 42 on ${v}`))
+    await sleep(6000) // gates/browser.py looks for the widget
+    check(`notebook runs on ${v}`, good, good ? `${Date.now() - t0} ms` : text())
+  }
 
   const found = await vscode.workspace.findFiles("**/found.txt")
   check("file search", found.length === 1)

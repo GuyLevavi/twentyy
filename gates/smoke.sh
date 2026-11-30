@@ -151,6 +151,21 @@ t "venv + sdist build from the wheelhouse" bash -c '
     printf "[build-system]\nrequires=[\"setuptools\",\"wheel\"]\nbuild-backend=\"setuptools.build_meta\"\n[project]\nname=\"m\"\nversion=\"1\"\n" > pyproject.toml
     uv venv -q -p 3.11 ../v && UV_OFFLINE=1 uv pip install -q -p ../v --no-index . && ../v/bin/python -c "import m"'
 
+kern() { # KERNEL: run one cell through jupyter_client, the way an IDE does
+    python3.12 -I -c "
+import sys; sys.path.append('/opt/twentyy/current/share/jupyter/site/3.12')
+from jupyter_client.manager import start_new_kernel
+km, kc = start_new_kernel(kernel_name='$1', startup_timeout=60)
+kc.execute_interactive('import sys, ipywidgets; print(sys.version_info[:2])', timeout=60)
+km.shutdown_kernel(now=True)"
+}
+for v in 3.10 3.11 3.12 3.13; do has "jupyter kernel python$v" "\(3, ${v#3.}\)" kern "python$v"; done
+t "a venv's own packages win over the kernel's" bash -c 'uv venv -q -p 3.12 vk && mkdir -p vk/lib/python3.12/site-packages/traitlets_probe && vk/bin/python -c "
+import sys, runpy; sys.argv=[\"x\",\"--version\"]
+try: runpy.run_path(\"/opt/twentyy/current/share/jupyter/launch.py\")
+except SystemExit: pass
+assert sys.path[-1].endswith(\"site/3.12\"), sys.path"'
+t "uv pip install ipykernel, offline" bash -c 'uv venv -q -p 3.13 vj && UV_OFFLINE=1 uv pip install -q -p vj --no-index ipykernel && vj/bin/python -c "import ipykernel, zmq"'
 has "uv lists 3.10 to 3.13" '3\.13.*3\.12.*3\.11.*3\.10' bash -c 'uv python list --only-installed --offline | grep -o "cpython-3[.0-9]*" | sort -Vr | tr "\n" " "'
 t "uv venv -p 3.12 and -p 3.13" bash -c 'uv venv -q -p 3.12 v12 && uv venv -q -p 3.13 v13 && v12/bin/python -c "import ssl, sqlite3" && v13/bin/python -c "import ssl, sqlite3"'
 t "a base image's python3.12 would win" bash -c 'mkdir -p basebin && ln -sf /bin/true basebin/python3.12 && [ "$(PATH=${PATH/:\/usr\/bin/:$PWD\/basebin:\/usr\/bin} command -v python3.12)" = "$PWD/basebin/python3.12" ]'

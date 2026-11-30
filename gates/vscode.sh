@@ -9,12 +9,13 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 . pod/lib.sh
 rc=0
 GATES="$PWD/gates"
+nix eval --raw .#vscode-extension-ids 2>/dev/null > gates/vscode-extensions || exit 1
 
 report() { # $1 pod
     podman "${EXEC[@]}" "$1" cat /data/guy/probe.out 2>/dev/null || { echo "FAIL the probe never reported"; rc=1; return; }
     podman "${EXEC[@]}" "$1" grep -q '^RESULT: ok' /data/guy/probe.out && return
     rc=1
-    podman "${EXEC[@]}" "$1" bash -c 'find /data/guy/.local/share/code-server/logs /data/guy/.vscode-server/data/logs -iname "*pyright*" -o -iname "*ruff*" 2>/dev/null | while read -r f; do echo "-- $f"; tail -15 "$f"; done; tail -15 /data/guy/.local/share/code-server/logs/*/exthost*/remoteexthost.log 2>/dev/null'
+    podman "${EXEC[@]}" "$1" bash -c 'find /data/guy/.local/share/code-server/logs /data/guy/.vscode-server/data/logs -iname "*pyright*" -o -iname "*ruff*" -o -iname "*jupyter*" 2>/dev/null | while read -r f; do [ -f "$f" ] || continue; echo "-- $f"; tail -25 "$f"; done; tail -15 /data/guy/.local/share/code-server/logs/*/exthost*/remoteexthost.log 2>/dev/null; grep -h -i jupyter /data/guy/.local/share/code-server/logs/*/exthost*/remoteexthost.log'
 }
 code_server() {
     local pod=twentyy-gate-cs run
@@ -26,7 +27,7 @@ code_server() {
          (while [ ! -e ~/probe.out ]; do sleep 1; done; sleep 1; touch /sock/res/done) &
          exec code-server --socket /sock/cs.sock --auth none --disable-telemetry --disable-update-check --disable-workspace-trust ~/w' >/dev/null
     bridge "$run/cs.sock" 8116
-    gate_tools -c python3 -I gates/browser.py "http://127.0.0.1:8116/?folder=/data/guy/w" "$run/res/done" "$run/res/code-server.png" 300
+    gate_tools -c python3 -I gates/browser.py "http://127.0.0.1:8116/?folder=/data/guy/w" "$run/res/done" "$run/res/code-server.png" 480
     unbridge
     report "$pod"
     podman kill "$pod" >/dev/null 2>&1
@@ -42,7 +43,7 @@ desktop() {
     gate_tools -c xvfb-run -a -s "-screen 0 1400x900x24" "$PWD/build-vscode/bin/code" --wait --no-sandbox --disable-gpu \
         --user-data-dir "$data" --remote "ssh-remote+$pod" /data/guy/w > "$run/code.log" 2>&1 &
     local ui=$!
-    for _ in $(seq 1 240); do podman "${EXEC[@]}" "$pod" test -e /data/guy/probe.out && break; sleep 1; done
+    for _ in $(seq 1 480); do podman "${EXEC[@]}" "$pod" test -e /data/guy/probe.out && break; sleep 1; done
     report "$pod"
     kill "$ui" 2>/dev/null; podman kill "$pod" >/dev/null 2>&1
     [ $rc = 0 ] || { tail -5 "$run/code.log"; find "$data/logs" -name '*Remote*SSH*.log' -exec tail -25 {} + 2>/dev/null; }

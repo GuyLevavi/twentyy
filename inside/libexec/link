@@ -72,6 +72,10 @@ vs="$HOME/.vscode-server/bin/$(cat "$CUR/share/vscode-commit")"
 mkdir -p "$vs"
 for f in "$CUR"/share/vscode-server/*; do ln -sfn "$f" "$vs/${f##*/}"; done
 
+# The Jupyter extension's scratch directory; its own is read-only. .bashrc
+# remakes it after a reboot.
+[ -d /tmp/twentyy-jupyter ] || mkdir -m 700 /tmp/twentyy-jupyter 2>/dev/null || true
+
 # nu cannot eval an init at startup, so these files are generated. atuin's nu
 # hooks are jobs, which starship would count as yours.
 NU="$HOME/.local/share/nushell/vendor/autoload"

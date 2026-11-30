@@ -37,6 +37,12 @@ runCommand "twentyy-release-${version}" { passthru = { inherit env; }; } ''
   cp ${./opencode-plugin/package-lock.json} $out/share/opencode/package-lock.json
   ln -s ${local.pythons}/bin $out/pythons
   ln -s ${pkgs.bash-preexec}/share/bash $out/share/bash-preexec
+  # Copied, not linked: the tar makes these group-writable, and VS Code copies
+  # the widget scripts with their mode, then overwrites them.
+  mkdir $out/share/jupyter
+  cp -r ${local.jupyter}/{nbextensions,kernels,launch.py} $out/share/jupyter/
+  chmod -R u+w $out/share/jupyter
+  ln -s ${local.jupyter}/site $out/share/jupyter/site
   ln -s ${local.wheelhouse} $out/share/wheelhouse
   ln -s ${local.tldrCache} $out/share/tldr
   ln -s ${pkgs.bash-completion}/share/bash-completion $out/share/bash-completion

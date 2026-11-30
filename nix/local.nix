@@ -64,6 +64,46 @@ in
     postBuild = "rm -r $out/lib";
   };
 
+  # ipykernel for every Python we ship, with no pip at all: a kernel launcher
+  # appends the matching directory to sys.path, so a venv's or base image's own
+  # ipykernel, torch and the rest still win. Re-lock: nix/jupyter-wheels.sh
+  jupyter =
+    let
+      lock = lib.importJSON ./jupyter-wheels.json;
+      fetch =
+        w:
+        pkgs.fetchurl {
+          inherit (w) url sha256;
+          name = baseNameOf w.url;
+        };
+      spec = exe: title: builtins.toJSON {
+        argv = [ exe "/opt/twentyy/current/share/jupyter/launch.py" "-f" "{connection_file}" ];
+        display_name = title;
+        language = "python";
+        metadata.debugger = true;
+      };
+      kernel = name: exe: title: ''
+        mkdir -p $out/kernels/${name}
+        cat > $out/kernels/${name}/kernel.json <<'K'
+        ${spec exe title}
+        K
+      '';
+    in
+    pkgs.runCommand "twentyy-jupyter" { nativeBuildInputs = [ pkgs.unzip ]; } (
+      lib.concatStrings (
+        lib.mapAttrsToList (v: wheels: ''
+          mkdir -p $out/site/${v}
+          for w in ${toString (map fetch wheels)}; do unzip -qo $w -d $out/site/${v}; done
+          for d in $out/site/${v}/*.data/data/share/jupyter; do [ ! -d $d ] || cp -rn $d/. $out/; done
+        '') lock
+        ++ map (v: kernel "python${v}" "python${v}" "Python ${v} (twentyy)") (builtins.attrNames lock)
+      )
+      + kernel "python3" "python3" "Python 3 (this image)"
+      + ''
+        cp ${./jupyter-launch.py} $out/launch.py
+      ''
+    );
+
   # opencode npm-installs this next to its config when it starts; offline that
   # blocks the UI for a minute. Locked to opencode's own version.
   opencodePlugin =
@@ -124,6 +164,23 @@ in
 
   # pip source builds need a backend; with no index there is nowhere to get one.
   wheelhouse = pkgs.linkFarm "wheelhouse" (
+    # `uv pip install ipykernel` in a venv, offline, for the same Pythons.
+    lib.mapAttrsToList
+      (name: w: {
+        inherit name;
+        path = pkgs.fetchurl {
+          inherit name;
+          inherit (w) url sha256;
+        };
+      })
+      (
+        removeAttrs (lib.listToAttrs (
+          map (w: lib.nameValuePair (baseNameOf w.url) w) (
+            lib.concatLists (lib.attrValues (lib.importJSON ./jupyter-wheels.json))
+          )
+        )) [ "packaging-26.4-py3-none-any.whl" ]
+      )
+    ++
     map
       (w: {
         inherit (w) name;

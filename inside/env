@@ -16,6 +16,7 @@ FZF_DEFAULT_OPTS=--layout=reverse --info=inline-right --color=bg+:#283457,bg:#16
 BAT_THEME=tokyonight_night
 BAT_CACHE_PATH=/opt/twentyy/current/share/bat
 GLAMOUR_STYLE=tokyo-night
+JUPYTER_PATH=/opt/twentyy/current/share/jupyter
 PIP_DEFAULT_TIMEOUT=10
 PIP_FIND_LINKS=/opt/twentyy/current/share/wheelhouse
 UV_FIND_LINKS=/opt/twentyy/current/share/wheelhouse

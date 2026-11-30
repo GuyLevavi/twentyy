@@ -44,6 +44,11 @@
         default = self.packages.${system}.tarball;
       };
 
+      # "publisher.name" of everything built in, for the vscode gate.
+      vscode-extension-ids = nixpkgs.lib.concatMapStringsSep "\n" (
+        e: e.vscodeExtUniqueId or e.extId
+      ) vscode.extensions;
+
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
           shellcheck

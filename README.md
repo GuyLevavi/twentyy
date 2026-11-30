@@ -43,5 +43,6 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
   a clone or download, or any network attempt, even a silent one.
 - **yazi**: image and video previews on a fake terminal, in and out of tmux.
 - **stress**: start-up times, big inputs, parallel use, and what is left behind.
-- **vscode**: a probe in the pod asks VS Code what works, through code-server in a headless
+- **vscode**: a probe in the pod asks VS Code what works (every extension, language servers, a
+  debug session, notebooks on each Python), through code-server in a cut-off headless
   browser and through the desktop client over ssh.

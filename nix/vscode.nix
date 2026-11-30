@@ -22,25 +22,117 @@ let
     ) "code-server ${pkgs.code-server.version} is not VS Code ${version}";
     pkgs.code-server;
 
-  opencode = pkgs.vscode-utils.buildVscodeMarketplaceExtension {
-    mktplcRef = {
-      publisher = "sst-dev";
-      name = "opencode";
-      version = "0.0.13";
-      hash = "sha256-6adXUaoh/OP5yYItH3GAQ7GpupfmTGaxkKP6hYUMYNQ=";
-    };
-  };
+  # Straight from the Marketplace: what nixpkgs lacks, or packages for another
+  # platform (its jupyter has arm64 binaries only, its debugpy Python 3.9's).
+  # Unpatched: they must load into the base image's glibc as well as ours.
+  market =
+    publisher: name: version: hash: target:
+    runCommand "vscode-${name}-${version}"
+      {
+        nativeBuildInputs = [ pkgs.unzip ];
+        passthru.extId = "${publisher}.${name}";
+        src = fetchurl {
+          inherit hash;
+          name = "${name}.vsix";
+          url = "https://${publisher}.gallery.vsassets.io/_apis/public/gallery/publisher/${publisher}/extension/${name}/${version}/assetbyname/Microsoft.VisualStudio.Services.VSIXPackage${
+            lib.optionalString target "?targetPlatform=linux-x64"
+          }";
+        };
+      }
+      ''
+        unzip -q $src
+        mkdir -p $out/share/vscode/extensions
+        mv extension $out/share/vscode/extensions/${publisher}.${name}
+        ${lib.optionalString (name == "jupyter") ''
+          # It copies widget scripts into its own directory, and only webview
+          # resources from there load. inside/libexec/link makes the target.
+          ln -s /tmp/twentyy-jupyter $out/share/vscode/extensions/${publisher}.${name}/temp
+        ''}
+      '';
+
   extensions = with pkgs.vscode-extensions; [
-    charliermarsh.ruff
+    # Python, notebooks
+    (market "ms-python" "python" "2026.4.0" "sha256-HQfmDV6rJX6l1pGybe8//2QrTSwE+rlEJOi4/iW69lY=" true)
+    (market "ms-python" "debugpy" "2026.6.0" "sha256-OuQX94vOF5krng77oWCkOoWotpW9OH4VDU3yTjZsewE=" true)
+    (market "ms-toolsai" "jupyter" "2025.9.1" "sha256-v5WsVVbz23Dy+Bb7r3NerlUBNDWElL0yOH/oZjYicRk=" true)
+    ms-toolsai.jupyter-keymap
+    ms-toolsai.jupyter-renderers
+    ms-toolsai.vscode-jupyter-cell-tags
+    ms-toolsai.vscode-jupyter-slideshow
     detachhead.basedpyright
-    jnoortheen.nix-ide
+    charliermarsh.ruff
+    njpwerner.autodocstring
+
+    # other languages
     redhat.vscode-yaml
     tombi-toml.tombi
     mads-hartmann.bash-ide-vscode
     thenuprojectcontributors.vscode-nushell-lang
     sumneko.lua
+    samuelcolvin.jinjahtml
+    nefrob.vscode-just-syntax
+    ms-vscode.makefile-tools
+    esbenp.prettier-vscode
+    dbaeumer.vscode-eslint
+    mikestead.dotenv
+    editorconfig.editorconfig
+
+    # git, environment
+    mhutchie.git-graph
+    mkhl.direnv
+
+    # looking at files
+    mechatroner.rainbow-csv
+    grapecity.gc-excelviewer
+    (market "qwtel" "sqlite-viewer" "26.9.1" "sha256-S8RRt8L5v2cOYcvkFbYXhVlDk+vRLeOSI7s8iViCMdc=" true)
+    (market "dvirtz" "parquet-viewer" "3.1.1" "sha256-Nl5vIxng1aRl3ZXiFr7rjoEK1tAxLiRg379reSgy2Ck=" false)
+    # It declares itself client-side, where the pod's files are not.
+    (runCommand "vscode-pdf"
+      {
+        nativeBuildInputs = [ pkgs.jq ];
+        passthru.extId = "tomoki1207.pdf";
+      }
+      ''
+        cp -r ${tomoki1207.pdf} $out
+        chmod -R u+w $out
+        p=$out/share/vscode/extensions/tomoki1207.pdf/package.json
+        jq '.extensionKind = ["workspace"]' ${tomoki1207.pdf}/share/vscode/extensions/tomoki1207.pdf/package.json > $p
+      ''
+    )
+    ms-vscode.hexeditor
+
+    # Markdown
+    yzhang.markdown-all-in-one
+    davidanson.vscode-markdownlint
+    bierner.markdown-mermaid
+
+    # editing
+    usernamehw.errorlens
+    christian-kohler.path-intellisense
+    gruntfuggly.todo-tree
+    oderwat.indent-rainbow
+    naumovs.color-highlight
+    stkb.rewrap
+    humao.rest-client
+
+    # agent
+    (market "sst-dev" "opencode" "0.0.13" "sha256-6adXUaoh/OP5yYItH3GAQ7GpupfmTGaxkKP6hYUMYNQ=" false)
+
+    # themes to pick from; Tokyo Night is the default
     enkia.tokyo-night
-    opencode
+    catppuccin.catppuccin-vsc
+    dracula-theme.theme-dracula
+    jdinhlife.gruvbox
+    sainnhe.gruvbox-material
+    (market "sainnhe" "everforest" "0.3.0" "sha256-nZirzVvM160ZTpBLTimL2X35sIGy5j2LQOok7a2Yc7U=" false)
+    (market "qufiwefefwoyn" "kanagawa" "1.5.1" "sha256-AGGioXcK/fjPaFaWk2jqLxovUNR59gwpotcSpGNbj1c=" false)
+    arcticicestudio.nord-visual-studio-code
+    zhuangtongfa.material-theme
+    mvllow.rose-pine
+    github.github-vscode-theme
+    teabyii.ayu
+    pkief.material-icon-theme
+    catppuccin.catppuccin-vsc-icons
   ];
   addExtensions = dir: lib.concatMapStrings (e: ''
     for x in ${e}/share/vscode/extensions/*; do ln -s $x ${dir}/; done
@@ -84,9 +176,10 @@ rec {
     };
   });
 
-  # The desktop client with the one extension it needs to reach a pod.
+  # The desktop client with the one extension (themes and the rest come from the
+  # server) it needs to reach a pod.
   desktopRemote = pkgs.vscode-with-extensions.override {
     vscode = desktop;
-    vscodeExtensions = [ pkgs.vscode-extensions.ms-vscode-remote.remote-ssh pkgs.vscode-extensions.enkia.tokyo-night ];
+    vscodeExtensions = [ pkgs.vscode-extensions.ms-vscode-remote.remote-ssh ];
   };
 }

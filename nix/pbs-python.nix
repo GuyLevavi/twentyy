@@ -61,6 +61,11 @@ stdenvNoCC.mkDerivation {
         --replace-quiet '/install' "$p"
     done
 
+    # ipykernel and friends, after everything else: VS Code's "Python
+    # Environments" kernels want it importable. Venvs do not see it.
+    echo /opt/twentyy/current/share/jupyter/site/${minor} \
+      > $p/lib/python${minor}/site-packages/zz-twentyy-jupyter.pth
+
     for b in python${minor} pip${minor}; do
       ln -s $p/bin/$b $out/bin/$b
     done
