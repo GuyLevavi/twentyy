@@ -92,9 +92,9 @@ Both have diverged, and twentyy rewrites them as one `SETUP.ps1`.
    `runai exec -i` pass binary stdin and stdout cleanly? Test with
    `head -c 1000000 /dev/urandom | runai exec -i <ws> -- sha256sum`, compared with
    `sha256sum` of the same bytes locally.
-7. **Python and notebooks.** twentyy ships Python 3.10 to 3.13 with ipykernel, but torch
+7. **Python and notebooks.** twentyy ships Python 3.10 to 3.13 with ipykernel 6 (pinned below 7), but torch
    lives in the base image's Python. Which Python must notebooks run on, and does it have
-   ipykernel? `which -a python python3; python3 -c 'import sys, torch, ipykernel; print(sys.version, torch.__version__)'`
+   ipykernel? `which -a python python3; python3 -c 'import sys, torch, ipykernel; print(sys.version, torch.__version__, ipykernel.__version__)'`
 8. opencode: how it's launched in a pod, which model endpoint it uses, and whether the
    LD_PRELOAD split works. Does CUDA work in commands opencode runs?
    (`python -c 'import torch; print(torch.cuda.is_available())'` from inside an opencode
@@ -136,10 +136,10 @@ two depend on the network and the terminal, so outside can't reproduce them.
    `ldd --version | head -1`, `head -3 /etc/os-release`
 4. Runner: the executor (kaniko, buildah, docker?), whether it's privileged, its
    ephemeral-storage limit, and whether `crane`, `jq` and `curl` are on it.
-5. **GitLab generic packages.** The twentyy tar is about **1.44 GB**. What's the maximum
+5. **GitLab generic packages.** The twentyy tar is about **1.93 GB**. What's the maximum
    package file size (Admin > Settings > CI/CD > Package Registry, or the error you get)?
    Can a CI job token read packages?
-6. **Image size.** The twentyy layer adds about 1.44 GB to each base. Any registry or node
+6. **Image size.** The twentyy layer adds about 1.93 GB to each base. Any registry or node
    limits on layer or image size? How long does a pod take to pull a new image today?
 7. **Dotfile-only changes.** twentyy keeps `<base> + tar` as a cached image tag, and on
    every push CI only appends a repo layer of a few KB onto it. Can CI push extra tags to
@@ -161,7 +161,7 @@ two depend on the network and the terminal, so outside can't reproduce them.
 ## 7. The transfer
 
 1. The real per-file cap, and any limit on count or total size per crossing. A full
-   twentyy release is about 1.44 GB, so about 1.9 GB as base64 parts.
+   twentyy release is about 1.93 GB, so about 2.6 GB as base64 parts.
 2. Which file types get dropped or changed. Is the base64 splitting still needed?
 3. Can a `git bundle` (binary, a few KB) cross, or should git travel as `git format-patch`
    text?
