@@ -43,9 +43,11 @@ runCommand "twentyy-release-${version}" { passthru = { inherit env; }; } ''
   cp -r ${local.jupyter}/{nbextensions,kernels,launch.py} $out/share/jupyter/
   chmod -R u+w $out/share/jupyter
   ln -s ${local.jupyter}/site $out/share/jupyter/site
+  ln -s ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt $out/share/ca-bundle.crt
   ln -s ${local.wheelhouse} $out/share/wheelhouse
   ln -s ${local.tldrCache} $out/share/tldr
   ln -s ${pkgs.bash-completion}/share/bash-completion $out/share/bash-completion
+  ln -s ${pkgs.nss_wrapper}/lib/libnss_wrapper.so $out/lib/libnss_wrapper.so
   ln -s ${local.locales}/lib/locale/locale-archive $out/lib/locale/locale-archive
   # One terminfo tree, so TERMINFO_DIRS names one stable path.
   mkdir $out/share/terminfo

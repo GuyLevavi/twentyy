@@ -7,12 +7,13 @@
 #   ./pod.sh vscode         VS Code 1.115.0 (desktop) into the dev pod
 #   ./pod.sh browser        code-server of the dev pod at 127.0.0.1:8115
 #   ./pod.sh run CMD...     one command in a fresh pod with an empty $HOME
-#   ./pod.sh test [GATE]    doctor smoke shells nvim yazi stress vscode
+#   ./pod.sh test [GATE]    doctor smoke base shells nvim yazi stress vscode
 #   ./pod.sh stop           stop the dev pod (and its postgres)
 #   ./pod.sh reset          forget the dev pod's $HOME
 #
 # BASE is the base image. The default is bare on purpose, so that nothing is
-# quietly borrowed from it. The base is pulled only by `build`.
+# quietly borrowed from it. The dev pod runs on a stand-in for the pytorch
+# bases (pod/Containerfile.base). Both bases are fetched only by `build`.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 . pod/lib.sh
@@ -30,8 +31,10 @@ build() {
         sed -n 's/^\([A-Z_][A-Z0-9_]*\)=\(.*\)$/ENV \1="\2"/p' inside/env
         sed '1,/^#ENV#/d' pod/Containerfile
     } > build-ctx/Containerfile
-    podman build -q --pull=missing --signature-policy pod/policy.json \
-        --build-context inside=./inside --build-arg BASE="$BASE" -t "$IMAGE" build-ctx
+    local b=(podman build -q --pull=missing --signature-policy pod/policy.json)
+    "${b[@]}" --build-context inside=./inside --build-arg BASE="$BASE" -t "$IMAGE" build-ctx
+    podman image exists localhost/twentyy-base:24.04 || "${b[@]}" -f pod/Containerfile.base -t localhost/twentyy-base:24.04 pod
+    "${b[@]}" --build-context inside=./inside --build-arg BASE=localhost/twentyy-base:24.04 -t "$BASED" build-ctx
 }
 # The dev pod stays up, so a shell, VS Code and the browser share it.
 dev() {
@@ -64,19 +67,19 @@ case "${1:-shell}" in
     shell) dev; shell ;;
     play) postgres; dev; podman "${EXEC[@]}" "$DEV" bash -c '. /opt/twentyy/etc/session.env; bash /play/setup.sh'
         [ -t 0 ] || exit 0
-        podman "${EXEC[@]}" -it "$DEV" glow /play/TOUR.md; shell /data/guy/play ;;
+        podman "${EXEC[@]}" -it "$DEV" glow /play/TOUR.md; shell /data/guy/twentyy/play ;;
     vscode)
         dev
         [ -x build-vscode/bin/code ] || nix build .#vscode-desktop -o build-vscode
         client_settings "$RUN/$DEV/vscode" "$RUN/$DEV/ssh_config" "$DEV"
-        dir="$(podman "${EXEC[@]}" "$DEV" sh -c '[ -d /data/guy/play/shop ] && echo /data/guy/play/shop || echo /data/guy')"
+        dir="$(podman "${EXEC[@]}" "$DEV" sh -c '[ -d /data/guy/twentyy/play/shop ] && echo /data/guy/twentyy/play/shop || echo /data/guy/twentyy')"
         exec ./build-vscode/bin/code --user-data-dir "$RUN/$DEV/vscode" --remote "ssh-remote+$DEV" "$dir" ;;
     browser)
         dev
         podman "${EXEC[@]}" -d "$DEV" bash -c '. /opt/twentyy/etc/session.env; [ -S /sock/cs.sock ] && curl -sf --unix-socket /sock/cs.sock http://x/healthz >/dev/null && exit; exec code-server --socket /sock/cs.sock --auth none --disable-telemetry --disable-update-check --disable-workspace-trust ~'
         bridge "$RUN/$DEV/sock/cs.sock" 8115
         trap unbridge EXIT; trap "exit 0" INT TERM
-        echo "http://127.0.0.1:8115/?folder=/data/guy   (Ctrl-C to stop)"
+        echo "http://127.0.0.1:8115/?folder=/data/guy/twentyy   (Ctrl-C to stop)"
         wait ;;
     run) shift; exec podman run "${POD[@]}" --tmpfs /data "$IMAGE" "${AS[@]}" "$@" ;;
     test) shift; exec ./gates/run.sh "$IMAGE" "$@" ;;

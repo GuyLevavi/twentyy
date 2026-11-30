@@ -4,6 +4,10 @@ twentyy replaces twentyx without touching it. It is a new WSL distro (`twentyy`,
 `twentyx`), a new image tag line for pods, and a new inner repo. twentyx keeps running
 until twentyy has passed in a pod and on one WSL box.
 
+Inner's answers, and what twentyy does about each, are in `docs/INNER-REPLY.md`. twentyx's WSL
+is NixOS-WSL; twentyy's is Ubuntu 24.04. Nothing of either is shared, and in pods twentyy has
+its own home (`/data/<user>/twentyy`), so the two can run side by side.
+
 Two rules decide everything below:
 
 1. **A release assumes nothing about what is already inside.** Every release is complete.
@@ -137,20 +141,12 @@ sudo update-ca-certificates            # prints "1 added"
 # bundle: /etc/ssl/certs/ca-certificates.crt
 ```
 
-**Fedora WSL:**
+**Pods:** installing into the system store needs root, which pods don't have. `twentyy link`
+joins the system bundle with the inner repo's `local/ca-bundle.crt` into
+`~/.config/twentyy/ca-bundle.crt` instead.
 
-```sh
-sudo install -m 0644 corp-root.crt /etc/pki/ca-trust/source/anchors/corp-root.crt   # PEM or DER
-sudo update-ca-trust
-# bundle: /etc/pki/tls/certs/ca-bundle.crt (-> /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem)
-```
-
-**Pods:** the internal bases already carry the CA. The bundle path in each base is a
-question for inner.
-
-**The twentyy tools.** `twentyy link` writes `~/.config/twentyy/env` with the one bundle that
-exists: `/etc/ssl/certs/ca-certificates.crt` (Debian/Ubuntu) or `/etc/pki/tls/certs/ca-bundle.crt`
-(Fedora). Every shell sources that file, and in pods the same lines are image ENV:
+**The twentyy tools.** `twentyy link` writes `~/.config/twentyy/env`, naming that joined bundle
+(or the system's, with no `local/` CA). Every shell sources it:
 
 ```
 SSL_CERT_FILE=<bundle>        openssl, rustls-native-certs (nu, uv), Python ssl
@@ -172,19 +168,17 @@ The rootfs is the **official WSL image**, carried once, not a Docker image: it a
 has systemd, sudo, ca-certificates and `wsl.conf` set up.
 
 - Ubuntu 24.04: `ubuntu-24.04-wsl-amd64.wsl` from cloud-images.ubuntu.com
-- Fedora 42+: the `.wsl` image from Fedora's download site
 
-Either one gets `wsl --import twentyy C:\wsl\twentyy <file> --version 2`, which works
-next to the existing `twentyx` distro. Ubuntu is the default choice: it's what VS Code
-and Zed remote, and most pip wheels' system libraries, assume. Pick Fedora only if
-inner's Artifactory proxies RPM and not apt.
+`wsl --import twentyy C:\wsl\twentyy <file> --version 2` works next to the existing `twentyx`
+distro, elevated as the account that will own it. Ubuntu is settled: inner's Artifactory has no
+RPM repositories.
 
 Then `SETUP.ps1` runs `first-boot.sh` in the distro as root. That script creates the user,
 writes `wsl.conf` (`[boot] systemd=true`, `[user] default=<you>`), installs the CA
 (section 6), installs the one-off packages (section 8), then runs `twentyy update`
 and `twentyy link`.
 
-## 8. One-off apt or rpm bundle
+## 8. One-off apt bundle
 
 The internal Artifactory may lack a mirror, or have one with gaps, so the first transfer
 carries a small local repo built against the exact same image. The Nix layer covers the
@@ -193,9 +187,7 @@ wheels load, and compilers for sdists.
 
 Candidate list (to be trimmed by inner's answers): `sudo ca-certificates curl git openssh-client
 openssh-server uidmap fuse-overlayfs slirp4netns passt build-essential python3-dev
-pkg-config libgl1 libglib2.0-0 libsm6 libxext6 locales man-db unzip zip wslu xdg-utils`
-(Fedora: `shadow-utils`, `gcc gcc-c++ make`, `python3-devel`, `mesa-libGL`, `glib2`,
-`glibc-langpack-en`, `wslu`).
+pkg-config libgl1 libglib2.0-0 libsm6 libxext6 locales man-db unzip zip wslu xdg-utils`.
 
 **Ubuntu**, built outside from the same WSL image so the dependencies match:
 
@@ -210,11 +202,6 @@ podman run --rm -v ./debs:/out ubuntu-wsl bash -c '
 Inside: `echo 'deb [trusted=yes] file:/opt/twentyy-debs ./' | sudo tee /etc/apt/sources.list.d/twentyy-local.list`,
 `apt-get update`, `apt-get install <list>`. Or upload them to an Artifactory `debian-local`
 repo with `jf rt upload "debs/*.deb" debian-local/pool/ --deb noble/main/amd64`.
-
-**Fedora**: same idea, with `dnf install -y --downloadonly --destdir /out <list>` and
-`createrepo_c /out`. Inside, a `.repo` file with `baseurl=file:///opt/twentyy-rpms`
-(`gpgcheck=1` still works, since the packages are Fedora-signed). Or upload them to
-`rpm-local`, and Artifactory indexes them.
 
 Security updates of the distro later need a mirror. If there isn't one, the same bundle
 gets cut again for `apt-get upgrade`, as an occasional extra release.
@@ -288,7 +275,8 @@ no pinentry and no keyring daemon, so it works the same in a pod, on WSL, and ov
 
 Why the store has to be encrypted: **every pod user is uid 10001 on a shared PVC**, so
 `chmod 600` protects nothing from colleagues. Any plaintext token under `/data/<you>` can
-be read by everyone on that PVC (to be confirmed by inner, Q9.1). For the same reason
+be read by everyone on that PVC (inner confirmed it). The store is 0700 anyway, but what
+protects it is the passphrase on each person's own age key. For the same reason
 `git-credential-store`, `.netrc` and tokens in env files are out.
 
 Considered and dropped: pass and gopass (gpg-agent and pinentry in a pod with no tty
@@ -298,27 +286,22 @@ decrypt, edit, re-encrypt by hand), and Linux keyrings (no Secret Service in pod
 Setup, once per person:
 
 ```sh
-mkdir -p ~/.passage/store
-key="$(age-keygen 2>/dev/null)"
-printf '%s\n' "$key" | age-keygen -y > ~/.passage/store/.age-recipients   # public half
-printf '%s\n' "$key" | age -p -o ~/.passage/identities                    # key, passphrase-encrypted
-unset key
-passage insert gitlab/token
-passage insert artifactory/token
+twentyy passage-init                  # makes the key, asks for a passphrase
+passage insert git/<gitlab host>      # what git-credential-passage reads
 ```
 
-Daily use: `passage show gitlab/token`, `passage edit ...`, `passage ls`. Only `.age` files
+Daily use: `passage show git/<host>`, `passage edit ...`, `passage ls`. Only `.age` files
 and the public recipient sit in the store, so `~/.passage` can live on the PVC and in a
 private GitLab repo (`passage git init`, then `passage git push`). Pods and WSL then share
 one store.
 
 **git:** `twentyy` ships `git-credential-passage`, a 10-line helper that answers `get` with
-`username=oauth2` and the token from `passage show gitlab/token`. `.gitconfig` puts
+`username=oauth2` and the token from `passage show git/<host>`. git's config puts
 git's in-memory cache in front of it, so the passphrase is asked once per 8 hours, not on
 every fetch:
 
 ```ini
-[credential "https://<gitlab-host>"]
+[credential]
     helper = cache --timeout=28800
     helper = passage
 ```
@@ -328,8 +311,8 @@ the pod's own processes can reach it.
 
 **Other tools** read from it at the point of use, never from a stored env file:
 `jf config add ... --access-token "$(passage show artifactory/token)"`,
-`GITLAB_TOKEN=$(passage show gitlab/token) glab ...`. sqlit gets its passwords by being
-asked each time, because pods have no keyring.
+`GITLAB_TOKEN=$(passage show git/<host>) glab ...`. sqlit saves its passwords
+in passage through a small keyring backend, unlocked once before its UI opens.
 
 Gate: a smoke-test step inserts and reads a secret with a scripted passphrase, and runs
 `git ls-remote` against a local `git daemon` through the helper.
@@ -343,7 +326,7 @@ nix/local.nix                 PBS python, sqlit, open-code-review
 nix/nvim.nix                  plugins + parsers + queries -> share/nvim
 nix/tarball.nix               the tar
 release.sh  split.sh          build -> gates -> folder -> base64 parts
-gates/                        nvim-offline.sh, smoke.sh (Ubuntu + Fedora), REQUIRED
+gates/                        nvim-offline.sh, smoke.sh, REQUIRED
 inside/                       = the inner repo
   bin/twentyy                 update | link | doctor | pids | gc | rollback
   libexec/                    entrypoint, limits, opencode
@@ -358,10 +341,10 @@ inside/                       = the inner repo
 
 1. Fold in inner's answers (`QUESTIONS-FOR-INNER.md`), especially CI, the bases and the
    Windows scripts.
-2. Days 1-2: flake, package list, tarball, `REQUIRED`, smoke test on Ubuntu and Fedora containers.
+2. Days 1-2: flake, package list, tarball, `REQUIRED`, smoke test on Ubuntu containers.
 3. Days 3-4: dotfiles as plain files, `twentyy link/update`, LazyVim and its offline gate.
 4. Day 5: entrypoint, limits, opencode launcher, inner CI, `publish.sh`.
-5. Days 6-7: `SETUP.ps1` + `first-boot.sh`, one-off rootfs and package bundle, first
+5. Days 6-7: `SETUP.ps1` + `first-boot.sh` (the facts are in `docs/INNER-REPLY.md`), one-off rootfs and package bundle, first
    release. Then a pod and one WSL box, side by side with twentyx.
 
 ## What others do

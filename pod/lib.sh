@@ -1,6 +1,8 @@
 # shellcheck shell=bash
 # Shared by pod.sh and the host-side gates. Sourced from the repo root.
 IMAGE="localhost/twentyy:$(cat VERSION)"
+# On the pytorch stand-in: the dev pod, and the gates about the base.
+BASED="localhost/twentyy:$(cat VERSION)-base"
 RUN="$PWD/build-run"
 mkdir -p "$RUN"
 # RunAI's shape: uid 10001, gid 0, no capabilities. Rootless podman without
@@ -32,11 +34,11 @@ unbridge() { [ -z "$BRIDGE" ] || kill "$BRIDGE" 2>/dev/null; BRIDGE=; }
 start_ssh_pod() {
     local name="$1" run="$2"; shift 2
     [ -f "$run/key" ] || ssh-keygen -q -t ed25519 -N "" -f "$run/key"
-    podman run -d "${POD[@]}" --name "$name" -v "$run/key.pub:/ssh-key.pub:ro" "$@" "$IMAGE" "${AS[@]}" bash -c \
+    podman run -d "${POD[@]}" --name "$name" -v "$run/key.pub:/ssh-key.pub:ro" "$@" "$BASED" "${AS[@]}" bash -c \
         'mkdir -p ~/.ssh; chmod 700 ~/.ssh; cat /ssh-key.pub > ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys; exec sleep infinity' >/dev/null
     cat > "$run/ssh_config" <<CFG
 Host $name
-    User guy
+    User ${SSH_USER:-jensen}
     IdentityFile $run/key
     IdentitiesOnly yes
     StrictHostKeyChecking no

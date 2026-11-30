@@ -35,17 +35,24 @@ if [ -f "$STATE/links" ]; then
 fi
 mv "$new" "$STATE/links"
 
-# The environment, as lines bash and fish both parse, plus the one CA bundle
-# that exists: Nix-built tools are told where it is, they do not look.
+# The environment, as lines bash and fish both parse, plus a CA bundle: the
+# system's and the inner repo's own (local/ca-bundle.crt), joined here because
+# installing it system-wide needs root. Nix-built tools are told where it is,
+# they do not look.
 {
     sed -n 's/^\([A-Z_][A-Z0-9_]*\)=\(.*\)$/export \1="\2"/p' "$REPO/env"
-    for ca in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt; do
-        [ -r "$ca" ] || continue
-        for v in SSL_CERT_FILE NIX_SSL_CERT_FILE CURL_CA_BUNDLE REQUESTS_CA_BUNDLE \
-            PIP_CERT GIT_SSL_CAINFO NODE_EXTRA_CA_CERTS; do
-            printf 'export %s="%s"\n' "$v" "$ca"
-        done
-        break
+    ca=/etc/ssl/certs/ca-certificates.crt
+    if [ -r "$REPO/local/ca-bundle.crt" ]; then
+        ours="$HOME/.config/twentyy/ca-bundle.crt"
+        { if [ -r "$ca" ]; then cat "$ca"; else cat "$CUR/share/ca-bundle.crt"; fi; echo; cat "$REPO/local/ca-bundle.crt"; } > "$ours.new"
+        mv "$ours.new" "$ours"
+        ca="$ours"
+    elif [ ! -r "$ca" ]; then
+        ca="$CUR/share/ca-bundle.crt"
+    fi
+    for v in SSL_CERT_FILE NIX_SSL_CERT_FILE CURL_CA_BUNDLE REQUESTS_CA_BUNDLE \
+        PIP_CERT GIT_SSL_CAINFO NODE_EXTRA_CA_CERTS; do
+        printf 'export %s="%s"\n' "$v" "$ca"
     done
 } > "$HOME/.config/twentyy/env"
 

@@ -14,7 +14,7 @@ with pkgs;
   # shells
   (fish.override { usePython = false; })
   nushell
-  (xonsh.override { extraPackages = _: [ xonsh.xontribs.xonsh-direnv ]; })
+  local.xonsh
   carapace
   bash-completion
   starship
@@ -73,8 +73,6 @@ with pkgs;
   curl
   dnsutils
   iproute2
-  socat
-  xh
   nginx
 
   # editor, its LSPs, formatters, debug adapter
@@ -85,7 +83,7 @@ with pkgs;
     withPython3 = false;
   })
   tree-sitter
-  basedpyright
+  (callPackage ./basedpyright.nix { }).cli
   ruff
   bash-language-server
   yaml-language-server
@@ -111,6 +109,7 @@ with pkgs;
 
   # data
   sqlite
+  local.postgresClient
   local.sqlit
   jless
   ffmpeg-headless
@@ -122,15 +121,10 @@ with pkgs;
   gnumake
   nodejs
 
-  # cluster, containers
+  # cluster
   glab
-  minio-client
   openshift
-  podman
-  podman-compose
-  lazydocker
   (callPackage ./vscode.nix { }).codeServer
-  nvtopPackages.nvidia
 
   # archives
   rsync

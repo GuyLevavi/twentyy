@@ -14,12 +14,12 @@ CUR=/opt/twentyy/current
 cd "$HOME" || exit 1
 
 echo "── pod"
-t "HOME is on the PVC, from the hostname" test "$HOME" = /data/guy
+t "HOME is on the PVC, from the hostname" test "$HOME" = /data/guy/twentyy
 has "PID 1 is tini" tini cat /proc/1/comm
 t "nothing of Nix on PATH" bash -c 'for c in nix nix-store nix-env nixd nixfmt statix nil; do ! command -v $c || exit 1; done'
 t "image ENV is complete" bash -c 'while IFS= read -r l; do case "$l" in [A-Z]*=*) k=${l%%=*}; [ "${!k-x}" = "${l#*=}" ] || { echo "$k=${!k-unset}"; exit 1; };; esac; done < /opt/twentyy/repo/env'
 t "ENV names only paths that exist" bash -c 'for p in $LOCALE_ARCHIVE $PIP_FIND_LINKS ${TERMINFO_DIRS%%:*}; do [ -e "$p" ] || { echo $p; exit 1; }; done'
-t "an exec session finds the home" env -i PATH="$PATH" bash -c '. /opt/twentyy/etc/session.env && test "$HOME" = /data/guy'
+t "an exec session finds the home" env -i PATH="$PATH" bash -c '. /opt/twentyy/etc/session.env && test "$HOME" = /data/guy/twentyy'
 
 echo "── link"
 t "dotfiles are links into the repo" bash -c '[ "$(readlink ~/.config/nvim/init.lua)" = '$REPO'/dotfiles/.config/nvim/init.lua ]'
@@ -55,7 +55,6 @@ yq --version
 yazi --version
 tldr --version
 tldr tar
-xh --version
 openssl version
 ssh -V
 basedpyright --version
@@ -72,17 +71,22 @@ python3.11 --version
 node --version
 make --version
 sqlite3 --version
+psql --version
+pg_dump --version
 sqlit --version
 ffmpeg -version
 glab --version
-mc --version
 oc version --client
-podman --version
 code-server --version
-nvtop --version
 zstd --version
 age --version
 L
+
+printf 'def f(a, *b):\n    return a, b\n\n\nx: int = "s"\nprint(f(1), x)\n' > bp.py
+has "basedpyright CLI is on standard" '^1 error, 0 warnings' basedpyright bp.py
+printf '{"typeCheckingMode":"recommended"}' > pyrightconfig.json
+has "a project can still ask for recommended" '[1-9][0-9]* warnings' basedpyright bp.py
+mv pyrightconfig.json pyrightconfig.json.off
 
 echo "── shells"
 has "bash execs into fish" 'FISH[0-9]' bash -c 'printf "echo FISH\$FISH_VERSION; exit\n" | script -qec "bash -i" /dev/null || true'
@@ -177,7 +181,7 @@ cat > wslpath <<'SH'
 shift
 [ "$1" != -- ] || shift
 case "$1" in
-    C:*) echo /data/guy ;;
+    C:*) echo /data/guy/twentyy ;;
     *) printf '%s%s\n' '\\wsl.localhost\twentyy' "$(realpath "$1" | tr / '\\')" ;;
 esac
 SH
@@ -189,7 +193,7 @@ has "e selects a file" 'explorer.exe\|/select,.*f.txt' wsl "e 'a dir/f.txt'"
 t "e succeeds although explorer exits 1" bash -c "WSL_DISTRO_NAME=x PATH=$PWD/wslbin:\$PATH fish -ic 'e .'"
 has "o opens a URL" 'explorer.exe\|https://x/y' wsl 'o https://x/y'
 has "wpath copies the Windows path" 'clip.exe' wsl 'wpath .'
-has "wcd takes a Windows path" '^/data/guy$' wsl "cd /; wcd 'C:\\Users\\x'; pwd"
+has "wcd takes a Windows path" '^/data/guy/twentyy$' wsl "cd /; wcd 'C:\\Users\\x'; pwd"
 has "wshot asks PowerShell for the image" 'powershell.exe.*GetImage' wsl 'wshot s.png'
 has "wsl-help lists them" 'Explorer' wsl wsl-help
 t "nothing of it outside WSL" bash -c '! fish -ic "functions -q e"'

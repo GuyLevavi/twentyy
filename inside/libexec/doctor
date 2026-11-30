@@ -21,6 +21,12 @@ bad() {
 note() { printf '  \033[33mnote\033[0m %s\n' "$*"; }
 kv() { printf '  %-16s %s\n' "$1" "$2"; }
 
+say user
+if getent passwd "$(id -u)" >/dev/null; then
+    ok "uid $(id -u) is $(getent passwd "$(id -u)" | cut -d: -f1)"
+else
+    note "uid $(id -u) has no passwd entry and /etc/passwd is not writable: ssh uses nss_wrapper, some tools print 'I have no name!'"
+fi
 say release
 kv version "$(cat "$CUR/VERSION" 2>/dev/null || echo none)"
 kv current "$(readlink "$CUR" 2>/dev/null || echo missing)"
@@ -69,6 +75,38 @@ if [ $gone -eq 0 ]; then
     ok "$want dotfiles in place ($yours overridden by you)"
 else
     bad "$gone of $want dotfiles missing: run twentyy link"
+fi
+
+say credentials
+id="$HOME/.passage/identities"
+if [ ! -e "$id" ]; then
+    note "no passage store: twentyy passage-init"
+elif grep -aqE '^(age-encryption.org/|-----BEGIN AGE)' "$id"; then
+    ok "the passage key is encrypted"
+else
+    bad "the passage key is NOT encrypted, and everyone on this PVC can read it"
+fi
+[ ! -e "$HOME/.passage" ] || [ "$(stat -c %a "$HOME/.passage")" = 700 ] || bad "$HOME/.passage is not 0700"
+for f in .config/glab-cli/config.yml .git-credentials .netrc; do
+    if [ -s "$HOME/$f" ] && [ "${SESSION_DURABLE:-}" = yes ] && grep -qiE 'token: *[^ ]|password|://[^/]+:[^/]+@' "$HOME/$f"; then
+        note "~/$f holds a plain token, readable by every pod on this PVC"
+    fi
+done
+
+say python
+if p="$(command -v python3)"; then
+    kv python3 "$p ($(python3 -c 'import sys; print(sys.version.split()[0])'))"
+    case "$p" in "$CUR"/*) bad "python3 is ours, not the base image's" ;; *) ok "python3 is the base image's" ;; esac
+    python3 - <<'P' || true
+try:
+    import torch; print("  torch            %s, cuda %s" % (torch.__version__, torch.cuda.is_available()))
+except ImportError: pass
+try:
+    import ipykernel; print("  ipykernel        %s" % ipykernel.__version__)
+except ImportError: print("  ipykernel        none of its own (ours is the fallback)")
+P
+else
+    note "no python3 in this image"
 fi
 
 say tools

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Create the passage store, once per person. Asks for a new passphrase.
+#
+# On the shared PVC every pod is uid 10001, so 0700 keeps nobody out: what
+# protects the store is that the key is encrypted with your passphrase.
 set -euo pipefail
 umask 077
 d="$HOME/.passage"
-[ ! -e "$d/identities" ] || { echo "already there: $d/identities"; exit 0; }
 mkdir -p "$d/store"
+chmod 700 "$d" "$d/store"
+[ ! -e "$d/identities" ] || { echo "already there: $d/identities"; exit 0; }
 key="$(age-keygen 2>/dev/null)"
 printf '%s\n' "$key" | age-keygen -y > "$d/store/.age-recipients"
 printf '%s\n' "$key" | age -p -o "$d/identities"

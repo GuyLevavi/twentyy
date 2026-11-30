@@ -29,13 +29,16 @@ else
 fi
 
 # $HOME moves to the PVC wholesale: listing what to rescue always misses a tool.
+# Not twentyx's home: both link dotfiles there, a twentyx pod would be left with
+# links into /opt/twentyy, and its own linker stops at them. `twentyy import`
+# brings the state over.
 home="" durable=no
 if [ -n "${SESSION_HOME:-}" ]; then
     home="$SESSION_HOME" durable=yes
 else
     for base in /data /code; do
         if [ -d "$base" ] && [ -w "$base" ]; then
-            home="$base/$user" durable=yes
+            home="$base/$user/twentyy" durable=yes
             break
         fi
     done
@@ -46,8 +49,18 @@ if [ -z "$home" ]; then
 fi
 mkdir -p "$home"
 
+# The PVC is a network filesystem, and shared: caches are re-creatable, so they
+# stay on the pod's own disk. Model downloads are not, and are reused if twentyx
+# already has them.
+cache="/tmp/twentyy-cache-$user"
+mkdir -p -m 700 "$cache"
+models="$home/.local/share"
+if [ -d "${home%/twentyy}/.local/share/huggingface" ] || [ -d "${home%/twentyy}/.local/share/torch" ]; then
+    models="${home%/twentyy}/.local/share"
+fi
 lines="$(printf 'export %s="%s"\n' HOME "$home" SESSION_USER "$user" \
-    SESSION_USER_SOURCE "$source" SESSION_DURABLE "$durable")"
+    SESSION_USER_SOURCE "$source" SESSION_DURABLE "$durable" XDG_CACHE_HOME "$cache" \
+    HF_HOME "$models/huggingface" TORCH_HOME "$models/torch")"
 eval "$lines"
 { printf '%s\n' "$lines" > /opt/twentyy/etc/session.env; } 2>/dev/null \
     || warn "cannot write session.env: exec sessions will not find $home"
