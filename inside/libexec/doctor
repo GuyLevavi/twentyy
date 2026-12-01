@@ -133,7 +133,7 @@ n=0
 while IFS= read -r t; do
     n=$((n + 1))
     if p="$(command -v "$t")"; then
-        case "$p" in "$CUR"/* | "$REPO"/*) ;; *) note "$t is $p, not ours" ;; esac
+        case "$p" in "$CUR"/* | "$REPO"/* | /opt/twentyy/repo/*) ;; *) note "$t is $p, not ours" ;; esac
     else
         bad "$t missing"
     fi

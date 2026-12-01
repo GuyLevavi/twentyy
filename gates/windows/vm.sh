@@ -63,7 +63,7 @@ case "${1:-}" in
         qemu "${cds[@]}"
         ready 600 || { echo "no answer from Windows" >&2; exit 1; } ;;
     wait) ready "${2:-600}" ;;
-    down)
+    down) # the PID is gone when the disk is safe
         "$0" ps 20 <<< 'shutdown /s /t 2' >/dev/null || mon system_powerdown
         pid="$(cat "$W/pid")"
         for _ in $(seq 1 180); do kill -0 "$pid" 2>/dev/null || exit 0; sleep 1; done

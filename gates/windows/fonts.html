@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><pre id="o"></pre><script>
+const c = document.createElement("canvas").getContext("2d")
+const w = (f) => { c.font = `40px ${f}`; return c.measureText("mmmiiiWWW \ue0b0 0O").width }
+const have = (f) => ["serif", "sans-serif"].every((b) => w(`"${f}", ${b}`) !== w(b))
+document.getElementById("o").textContent = ["JetBrainsMono Nerd Font", "JetBrainsMono Nerd Font Mono", "No Such Font"].map((f) => `${f}: ${have(f) ? "yes" : "no"}`).join("\n")
+</script>

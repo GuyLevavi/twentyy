@@ -13,4 +13,4 @@ if [ -r "$ca" ] && [ ! -e ~/twentyy/local/ca-bundle.crt ]; then
 fi
 ~/twentyy/bin/twentyy link
 # A login shell must find the tools: that is what a terminal starts.
-bash -lic 'nvim --version' </dev/null 2>/dev/null | head -n 1
+bash -lc 'nvim --version' </dev/null | head -n 1

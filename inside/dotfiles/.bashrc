@@ -6,7 +6,7 @@ case ":$PATH:" in
     *:/opt/twentyy/current/bin:*) ;;
     *) export PATH="$HOME/.local/bin:/opt/twentyy/repo/bin:/opt/twentyy/current/bin:$PATH:/opt/twentyy/current/pythons" ;;
 esac
-[ -d /tmp/twentyy-jupyter ] || mkdir -m 700 /tmp/twentyy-jupyter 2>/dev/null
+[ -d /tmp/twentyy-debugpy ] || mkdir -p -m 700 /tmp/twentyy-jupyter /tmp/twentyy-debugpy 2>/dev/null
 for f in ~/.config/bashrc.d/*.sh; do [ -r "$f" ] && . "$f"; done
 unset f
 [ -r /opt/twentyy/repo/libexec/limits.sh ] && . /opt/twentyy/repo/libexec/limits.sh
@@ -19,11 +19,15 @@ alias ls='eza --icons --group-directories-first' ll='eza -l' la='eza -a' cat='ba
 
 # bash stays the login shell (scripts, code-server tasks); interactive ones
 # become the shell of your choice (`twentyy shell`, fish by default). The marker survives the exec, so a nested `bash` stays bash.
-if [[ -z "${BASH_EXECS_FISH:-}" && -x /opt/twentyy/current/bin/fish ]]; then
+# Not for `bash -ic CMD`, which would lose the command (VS Code reads its environment so).
+if [[ -z "${BASH_EXECS_FISH:-}" && -z "${BASH_EXECUTION_STRING+x}" && -x /opt/twentyy/current/bin/fish ]]; then
     export BASH_EXECS_FISH=1
     exec /opt/twentyy/repo/libexec/shell
 fi
 export BASH_EXECS_FISH=1
+
+# `bash -ic CMD` needs none of the rest, and VS Code gives it 10 seconds.
+[ -z "${BASH_EXECUTION_STRING+x}" ] || return 0
 
 # A bash asked for on purpose gets what the other shells have.
 for f in /opt/twentyy/current/share/bash-preexec/*.sh; do . "$f"; done

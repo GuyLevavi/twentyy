@@ -47,12 +47,23 @@ if [ -f "$STATE/links" ]; then
 fi
 mv "$new" "$STATE/links"
 
+# The Python that VS Code and notebooks start with: the base image's, unless it
+# cannot run one (Ubuntu's own has neither pip nor ipykernel), then ours.
+py=/usr/bin/python3
+if ! "$py" -I -c 'import importlib.util as u, sys; sys.exit(not (u.find_spec("ipykernel") or u.find_spec("torch")))' 2>/dev/null; then
+    py="$HOME/.local/share/twentyy/python3.12"
+    mkdir -p "${py%/*}"
+    # Not its own path, which VS Code is told not to offer.
+    ln -sfn "$CUR/pythons/python3.12" "$py"
+fi
+
 # The environment, as lines bash and fish both parse, plus a CA bundle: the
 # system's and the inner repo's own (local/ca-bundle.crt), joined here because
 # installing it system-wide needs root. Nix-built tools are told where it is,
 # they do not look.
 {
     sed -n 's/^\([A-Z_][A-Z0-9_]*\)=\(.*\)$/export \1="\2"/p' "$REPO/env"
+    printf 'export TWENTYY_PYTHON="%s"\n' "$py"
     ca=/etc/ssl/certs/ca-certificates.crt
     if [ -r "$REPO/local/ca-bundle.crt" ]; then
         ours="$HOME/.config/twentyy/ca-bundle.crt"
@@ -101,9 +112,9 @@ fi
 mkdir -p "$HOME"/.local/share/nvim/lazy "$HOME"/.local/state/nvim/{swap,shada,undo,view,backup,lazy} \
     "${XDG_CACHE_HOME:-$HOME/.cache}/nvim"
 
-# The Jupyter extension's scratch directory; its own is read-only. .bashrc
+# The Jupyter and debugpy extensions' scratch directories; their own are read-only. .bashrc
 # remakes it after a reboot.
-[ -d /tmp/twentyy-jupyter ] || mkdir -m 700 /tmp/twentyy-jupyter 2>/dev/null || true
+[ -d /tmp/twentyy-debugpy ] || mkdir -p -m 700 /tmp/twentyy-jupyter /tmp/twentyy-debugpy 2>/dev/null || true
 
 # nu cannot eval an init at startup, so these files are generated. atuin's nu
 # hooks are jobs, which starship would count as yours.

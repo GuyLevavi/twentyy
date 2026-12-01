@@ -16,7 +16,7 @@
   "yaml.schemaStore.enable": false,
   "npm.fetchOnlinePackageInfo": false,
   "redhat.telemetry.enabled": false,
-  "python.defaultInterpreterPath": "/usr/bin/python3",
+  "python.defaultInterpreterPath": "${env:TWENTYY_PYTHON}",
   "jupyter.kernels.excludePythonEnvironments": ["/opt/twentyy/current/pythons/python3.12"],
   "python.languageServer": "None",
   "python.experiments.enabled": false,

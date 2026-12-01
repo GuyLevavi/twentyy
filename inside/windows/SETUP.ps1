@@ -36,6 +36,7 @@ if ($Ca) { $Ca = (Resolve-Path $Ca).ProviderPath }
 $VsCodeVersion = "1.115.0"
 $script:changed = 0
 $script:reboot = $false
+& { $WhatIfPreference = $false; Import-Module CimCmdlets } # or -WhatIf reports every alias it makes
 
 function Say([string]$m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Ok([string]$m) { Write-Host "  ok   $m" -ForegroundColor Green }
@@ -193,7 +194,7 @@ function Stage-Fonts {
         $r = [IntPtr]::Zero
         [void][Twentyy.Gdi]::SendMessageTimeout([IntPtr]0xffff, 0x1D, [IntPtr]::Zero, [IntPtr]::Zero, 2, 2000, [ref]$r) # WM_FONTCHANGE
         Did "$new fonts; restart the browser to see them"
-    } else { Ok "$($files.Count) fonts" }
+    } elseif (-not $WhatIfPreference) { Ok "$($files.Count) fonts" }
 }
 
 # ---- vscode: the one version the servers match ------------------------------
@@ -289,7 +290,7 @@ function Stage-Release {
     if ($LASTEXITCODE -ne 0) { throw "install.sh failed (exit $LASTEXITCODE)" }
     & wsl.exe -d $Distro --exec bash (To-Wsl (Join-Path $Kit "user-setup.sh")) $rel
     if ($LASTEXITCODE -ne 0) { throw "user-setup.sh failed (exit $LASTEXITCODE)" }
-    Did "release installed and linked"
+    Ok "release installed and linked"
 }
 
 if ($Log) { Start-Transcript -Path $Log -Append | Out-Null }

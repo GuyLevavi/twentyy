@@ -35,4 +35,5 @@ try:
         if out != "@READY":
             print(out, flush=True)
 except TimeoutError:
+    s.sendall(b"\n@KILL\n")
     sys.exit("timed out")
