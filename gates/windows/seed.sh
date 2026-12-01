@@ -3,4 +3,4 @@
 sudo mkdir -p /gates && sudo tar -xzf /mnt/c/twentyy/gate/probe.tgz -C /gates
 bash -lc 'bash /gates/vscode-seed.sh'
 mkdir -p ~/.vscode-server/extensions
-cp -r /gates/vscode-probe ~/.vscode-server/extensions/twentyy.probe-0.0.1
+rm -f ~/probe.out; cp -rT /gates/vscode-probe ~/.vscode-server/extensions/twentyy.probe-0.0.1

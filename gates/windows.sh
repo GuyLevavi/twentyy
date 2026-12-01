@@ -49,15 +49,16 @@ has "installs everything" '^exit 0' "$out"
 has "8 fonts" 'did  8 fonts' "$out"
 has "the distro starts as the user" 'twentyy starts as tester' "$out"
 has "nvim runs in a login shell" '^NVIM v' "$out"
-"$vm" down; "$vm" up || exit 1
-out="$(setup 1800 '')"
-has "again: nothing to do" 'done, 0 changes' "$out"
 
 # An evaluation that cannot activate turns itself off after an hour.
 "$vm" down; "$vm" save set-up 2>/dev/null
 "$vm" up || exit 1
 }
 if [ "$dir" = --checks ]; then "$vm" up || exit 1; else install; fi
+
+echo "── SETUP.ps1 again"
+has "nothing to do" 'done, 0 changes' "$(setup 1800 '')"
+"$vm" down; "$vm" up || exit 1
 
 echo "── Windows"
 has "the CA is in the machine's store" '^1$' "$(inwin <<< '@(Get-ChildItem Cert:\LocalMachine\Root | Where-Object Subject -eq "CN=twentyy gate CA").Count')"

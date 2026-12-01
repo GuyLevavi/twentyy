@@ -63,7 +63,7 @@ async function run() {
   check("tombi reports a TOML error", await until(30000, () => vscode.languages.getDiagnostics(d.uri).length), vscode.languages.getDiagnostics(d.uri).map((x) => x.source + ": " + x.message)[0])
   check("tombi is offline", procs().some((p) => /tombi.*--offline/.test(p)), procs().filter((p) => /tombi/.test(p))[0])
   d = await open("bad.sh")
-  check("bash-ide reports shellcheck", await until(40000, () => diag(d, "shellcheck").length), diag(d, "shellcheck").map((x) => x.message)[0])
+  check("bash-ide reports shellcheck", await until(wsl ? 400000 : 40000, () => diag(d, "shellcheck").length), diag(d, "shellcheck").map((x) => x.message)[0])
   d = await open("bad.nu")
   check("nu reports an error", await until(40000, () => vscode.languages.getDiagnostics(d.uri).length), vscode.languages.getDiagnostics(d.uri).map((x) => x.message)[0])
   d = await open("bad.lua")

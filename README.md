@@ -51,10 +51,14 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
   browser and through the desktop client over ssh.
 - **launcher**: code-server behind RunAI's path, and what it survives.
 - **ci**: publishing, CI and `twentyy update` against a local registry and package server.
+- **windows** (`gates/windows.sh`, by hand, over an hour): `SETUP.ps1` on an empty Windows 11 VM with no
+  network, from nothing to VS Code connected to the distro. `gates/windows/vm.sh install ISO` first.
 - **release**: on the cut folder: parts lost and damaged on the way, the bundle, installing,
   updating and rolling back on a clean Ubuntu.
 
 ## Releasing
+
+`./windows-kit.sh` writes the Windows side, only when an installer pin changes.
 
 Raise `VERSION`, add its section to `NOTES.md`, commit, then `./release.sh`. It builds, runs every
 gate and writes `dist/<ver>/` and `dist/<ver>-b64/`. Carry the second one. Inside, `sh

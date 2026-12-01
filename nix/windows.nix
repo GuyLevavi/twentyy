@@ -12,6 +12,8 @@
   vscode,
 }:
 let
+  # Raise it with any pin below.
+  kitVersion = "1";
   installers = [
     (fetchurl {
       name = "VSCodeUserSetup-x64-${vscode.version}.exe";
@@ -47,7 +49,7 @@ let
     enkia.tokyo-night
   ];
 in
-runCommand "twentyy-windows-kit" { } ''
+runCommand "twentyy-windows-kit-${kitVersion}" { } ''
   mkdir -p $out/fonts $out/vsix
   ${lib.concatMapStrings (i: "cp ${i} $out/${i.name}\n") installers}
   ${lib.concatMapStrings (e: "cp ${e.src} $out/vsix/${e.vscodeExtUniqueId}-${e.version}.vsix\n") vsix}

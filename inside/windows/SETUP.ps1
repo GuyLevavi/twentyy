@@ -277,6 +277,13 @@ function Stage-Distro {
         Did "imported $Distro"
     }
     if (-not $PSCmdlet.ShouldProcess($Distro, "first boot")) { return }
+    # The first start after a boot can time out on a slow machine.
+    foreach ($try in 1..3) {
+        & wsl.exe -d $Distro -u root --exec /bin/true
+        if ($LASTEXITCODE -eq 0) { break }
+        if ($try -eq 3) { throw "$Distro does not start (exit $LASTEXITCODE)" }
+        Start-Sleep 10
+    }
     $fb = To-Wsl (Join-Path $Kit "first-boot.sh")
     $cargs = @()
     if ($Ca) { $cargs = @(To-Wsl $Ca) }
