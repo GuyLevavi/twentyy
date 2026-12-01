@@ -54,25 +54,31 @@ o="$(box -e TERM=xterm-256color docker.io/library/ubuntu:24.04 bash -c '
     r() { echo "## $1"; }
     bash /w/out/install.sh --from /w/out
     r version; cat /opt/twentyy/current/VERSION
-    mkdir -p /root && cp -r /w/repo /root/twentyy
-    /root/twentyy/bin/twentyy link | tail -1
-    bash -lc "source ~/.bashrc; type nvim; nvim --version | head -1; fish -c \"echo fish-ok\"; nu -c \"echo nu-ok\"; python3.12 -c \"import ipykernel; print(1)\"; opencode --version"
-    r again; /root/twentyy/bin/twentyy update --from /w/out
+    # a new WSL user: what adduser gives one
+    export HOME=/home/u; mkdir -p $HOME; cp -a /etc/skel/. $HOME/; cd $HOME; git() { :; }
+    cp -r /w/repo $HOME/twentyy; PATH=/usr/bin:/bin
+    $HOME/twentyy/bin/twentyy link
+    BASH_EXECS_FISH=1 bash -lic "type nvim; nvim --version | head -1; fish -c \"echo fish-ok\"; nu -c \"echo nu-ok\"; python3.12 -c \"import ipykernel; print(1)\"; opencode --version | sed s/^/oc-/; command -v twentyy" 2>&1 | grep -v -e "job control" -e ioctl
+    ls -a ~ | grep -q bashrc.from-skel && echo kept-skel
+    r again; $HOME/twentyy/bin/twentyy update --from /w/out
     r other; mkdir -p /tmp/o/opt/twentyy/releases/0.0.1 /tmp/rel; echo /etc/hostname > /tmp/o/opt/twentyy/releases/0.0.1/store-paths; echo 0.0.1 > /tmp/o/opt/twentyy/releases/0.0.1/VERSION; cp -a /opt/twentyy/current/bin /tmp/o/opt/twentyy/releases/0.0.1/bin; cp -a /opt/twentyy/current/share /tmp/o/opt/twentyy/releases/0.0.1/share
     tar -czf /tmp/rel/twentyy-0.0.1.tar.gz -C /tmp/o opt; echo VERSION=0.0.1 > /tmp/rel/MANIFEST; (cd /tmp/rel && sha256sum * > SHA256SUMS)
-    /root/twentyy/bin/twentyy update --from /tmp/rel | grep current
-    /root/twentyy/bin/twentyy rollback | grep current
-    /root/twentyy/bin/twentyy rollback 0.0.1 | grep current
+    $HOME/twentyy/bin/twentyy update --from /tmp/rel | grep current
+    $HOME/twentyy/bin/twentyy rollback | grep current
+    $HOME/twentyy/bin/twentyy rollback 0.0.1 | grep current
     r broken; echo /nix/store/nope >> /opt/twentyy/releases/0.0.1/store-paths
-    /root/twentyy/bin/twentyy rollback '"$v"' | grep current
-    /root/twentyy/bin/twentyy rollback 0.0.1 && echo WRONG || echo refused; readlink /opt/twentyy/current
-    r damaged; cp -r /w/out /tmp/d; printf X >> /tmp/d/'"$big"'; /root/twentyy/bin/twentyy update --from /tmp/d && echo WRONG || echo refused
+    $HOME/twentyy/bin/twentyy rollback '"$v"' | grep current
+    $HOME/twentyy/bin/twentyy rollback 0.0.1 && echo WRONG || echo refused; readlink /opt/twentyy/current
+    r damaged; cp -r /w/out /tmp/d; printf X >> /tmp/d/'"$big"'; $HOME/twentyy/bin/twentyy update --from /tmp/d && echo WRONG || echo refused
     r nixos; touch /etc/NIXOS; bash /w/out/install.sh --from /w/out && echo WRONG || echo refused
 ' 2>&1)"
 want() { if grep -Eq -- "$2" <<<"$o"; then ok "$1"; else bad "$1" "$o"; fi; }
 want "installs" "current is $v"
 want "links" '^linked [0-9]+'
 want "nvim runs" '^NVIM v0'
+want "every command of ours is on PATH" '/opt/twentyy/repo/bin/twentyy'
+want "the new user's skeleton files gave way" '^kept-skel'
+want "opencode runs" '^oc-[0-9]'
 want "fish and nu run" 'nu-ok'
 want "our Python has ipykernel" '^1$'
 want "a second install does nothing" 'already installed'

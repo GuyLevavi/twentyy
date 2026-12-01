@@ -10,10 +10,22 @@ STATE="$HOME/.local/state/twentyy"
 mkdir -p "$STATE" "$HOME/.config/twentyy"
 linked=0 kept=0
 
+# Dotfiles name /opt/twentyy/repo. In a pod that is the repo; on WSL it points at
+# the clone.
+if [ "$REPO" != /opt/twentyy/repo ] && [ "$(readlink -f /opt/twentyy/repo 2>/dev/null)" != "$REPO" ] \
+    && { [ -L /opt/twentyy/repo ] || [ ! -e /opt/twentyy/repo ]; }; then
+    if [ -w /opt/twentyy ]; then ln -sfn "$REPO" /opt/twentyy/repo
+    else sudo ln -sfn "$REPO" /opt/twentyy/repo || echo "run: sudo ln -sfn $REPO /opt/twentyy/repo"; fi
+fi
+
 new="$STATE/links.new"
 : > "$new"
 while IFS= read -r rel; do
     src="$REPO/dotfiles/$rel" dst="$HOME/$rel"
+    # What a new user is born with is not yours yet: .bashrc, .profile.
+    if [ -f "$dst" ] && [ ! -L "$dst" ] && [ -f "/etc/skel/$rel" ] && cmp -s "$dst" "/etc/skel/$rel"; then
+        mv "$dst" "$dst.from-skel"
+    fi
     if [ -e "$dst" ] && [ ! -L "$dst" ]; then
         printf 'yours, kept: ~/%s\n' "$rel"
         kept=$((kept + 1))
