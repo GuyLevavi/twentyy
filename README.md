@@ -49,3 +49,12 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 - **vscode**: a probe in the pod asks VS Code what works (every extension, language servers, a
   debug session, notebooks on each Python), through code-server in a cut-off headless
   browser and through the desktop client over ssh.
+- **release**: on the cut folder: parts lost and damaged on the way, the bundle, installing,
+  updating and rolling back on a clean Ubuntu.
+
+## Releasing
+
+Raise `VERSION`, add its section to `NOTES.md`, commit, then `./release.sh`. It builds, runs every
+gate and writes `dist/<ver>/` and `dist/<ver>-b64/`. Carry the second one. Inside, `sh
+reassemble.sh` rebuilds it, or prints one line such as `RESEND 3 17-19`; outside, `./split.sh
+--only "3 17-19" dist/<ver> OUT` makes just those parts again.

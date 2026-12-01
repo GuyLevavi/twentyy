@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Install a release on a box (WSL). Also shipped in the release as install.sh,
+# for a box that has no twentyy yet. Pods do not update: they pull a new image.
+#   twentyy update --from DIR     DIR is what reassemble.sh made
+#   twentyy rollback [VERSION]    point `current` at another installed release
+set -euo pipefail
+R=/opt/twentyy
+say() { printf '\033[36m==>\033[0m %s\n' "$*"; }
+die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
+relink() {
+    local repo
+    repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+    [ ! -x "$repo/libexec/link" ] || "$repo/libexec/link"
+}
+whole() { # VERSION: everything its list names is there
+    [ -s "$R/releases/$1/store-paths" ] || return 1
+    local p
+    while IFS= read -r p; do [ -e "$p" ] || return 1; done < "$R/releases/$1/store-paths"
+}
+
+case "${1:-}" in
+    --rollback)
+        now="$(readlink "$R/current" 2>/dev/null || true)" now="${now##*/}"
+        v="${2:-}"
+        if [ -z "$v" ]; then # the newest other one, by when it was installed
+            v="$(cd "$R/releases" && ls -t | grep -vx "$now" | head -n 1 || true)"
+        fi
+        [ -n "$v" ] || die "there is no other release"
+        whole "$v" || die "$v is not installed, or not complete"
+        root ln -sfn "releases/$v" "$R/current"
+        say "current is $v (was ${now:-nothing})"
+        relink
+        exit ;;
+    --from) dir="${2:?usage: twentyy update --from DIR}" ;;
+    *) sed -n '4,5s/^# *//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+esac
+
+# A distro whose store Nix garbage-collects would lose all of this.
+if [ -e /etc/NIXOS ] || [ -e /nix/var/nix/db ]; then
+    die "this distro has Nix of its own (twentyx's?): install twentyy in its own distro"
+fi
+cd "$dir"
+[ -f MANIFEST ] && [ -f SHA256SUMS ] || die "$dir is not a release folder"
+v="$(sed -n 's/^VERSION=//p' MANIFEST)"
+tar="twentyy-$v.tar.gz"
+[[ "$v" =~ ^[0-9A-Za-z.-]+$ ]] && [ -f "$tar" ] || die "no $tar in $dir"
+say "checking $tar"
+sha256sum -c --quiet SHA256SUMS || die "the folder is damaged: run reassemble.sh again"
+if whole "$v" && [ "$(readlink "$R/current")" = "releases/$v" ]; then
+    say "$v is already installed"
+else
+    need=$(($(stat -c %s "$tar") * 4 / 1024)) free="$(df -Pk / | awk 'NR == 2 { print $4 }')"
+    [ "$free" -gt "$need" ] || die "needs about $((need / 1048576)) GB free on /, there are $((free / 1048576))"
+    say "unpacking $v"
+    # Everything first, `current` only once all of it is there.
+    root tar -xzf "$tar" -C / --exclude=opt/twentyy/current
+    whole "$v" || die "unpacking $v left something out; current was not changed"
+    root ln -sfn "releases/$v" "$R/current"
+    root touch "$R/releases/$v"
+fi
+say "current is $v"
+relink
+[ -x "$(dirname "${BASH_SOURCE[0]}")/link" ] || say "next: git clone -b inner-main inside.bundle ~/twentyy, then ~/twentyy/bin/twentyy link"

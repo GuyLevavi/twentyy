@@ -70,5 +70,8 @@ require("lazy").setup({
   change_detection = { enabled = false },
   rocks = { enabled = false },
   pkg = { enabled = false }, -- only for plugins that bring dependencies along
-  performance = { reset_packpath = false, rtp = { reset = false } },
+  -- No bytecode cache. nvim writes it in place, and it starts cold in every pod
+  -- (caches are not on the PVC), so several nvims at once read halves of it and
+  -- die. Costs about 0.1 s a start.
+  performance = { cache = { enabled = false }, reset_packpath = false, rtp = { reset = false } },
 })
