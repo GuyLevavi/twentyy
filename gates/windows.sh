@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Runs on the HOST, about an hour: SETUP.ps1 on an empty Windows 11 with no
 # network, from nothing to VS Code connected to the distro.
-#   gates/windows.sh RELEASE_DIR      (gates/windows/vm.sh install ISO, once, before)
+#   gates/windows.sh RELEASE_DIR
+#   gates/windows.sh --checks         what comes after SETUP.ps1, on the VM as it is
+# (gates/windows/vm.sh install ISO, once, before)
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
-dir="${1:?usage: gates/windows.sh RELEASE_DIR}"
+dir="${1:?usage: gates/windows.sh RELEASE_DIR | --checks}"
 vm=./gates/windows/vm.sh
 W="${TWENTYY_WIN:-$HOME/Projects/twentyy-win}"
 fails=0
@@ -17,6 +19,7 @@ inwin() { "$vm" ps "${1:-120}"; }
 wsl() { printf '$ErrorActionPreference = "Continue"; $env:WSL_UTF8 = 1; wsl.exe -d twentyy --exec bash /mnt/c/twentyy/gate/%s 2>&1\n' "$1" | inwin "${2:-200}"; }
 setup() { printf '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\twentyy\\windows\\SETUP.ps1 -Ca C:\\twentyy\\gate\\ca.pem %s\n"exit $LASTEXITCODE"\n' "$2" | inwin "$1"; }
 
+install() {
 echo "── the media"
 m="$(mktemp -d)"
 trap 'chmod -R u+w "$m"; rm -r "${m:?}"' EXIT
@@ -44,20 +47,26 @@ sleep 20
 out="$(setup 2400 '')"
 has "installs everything" '^exit 0' "$out"
 has "8 fonts" 'did  8 fonts' "$out"
-has "the CA" 'did  imported 1 cert' "$out"
 has "the distro starts as the user" 'twentyy starts as tester' "$out"
 has "nvim runs in a login shell" '^NVIM v' "$out"
+"$vm" down; "$vm" up || exit 1
 out="$(setup 1800 '')"
 has "again: nothing to do" 'done, 0 changes' "$out"
 
+# An evaluation that cannot activate turns itself off after an hour.
+"$vm" down; "$vm" save set-up 2>/dev/null
+"$vm" up || exit 1
+}
+if [ "$dir" = --checks ]; then "$vm" up || exit 1; else install; fi
+
 echo "── Windows"
 has "the CA is in the machine's store" '^1$' "$(inwin <<< '@(Get-ChildItem Cert:\LocalMachine\Root | Where-Object Subject -eq "CN=twentyy gate CA").Count')"
-has "Windows knows the fonts" 'JetBrainsMono Nerd Font' "$(inwin <<< 'Add-Type -AssemblyName PresentationCore; [Windows.Media.Fonts]::SystemFontFamilies | % { $_.Source } | Select-String JetBrains')"
+has "Windows knows the fonts" 'JetBrainsMono NFM?$' "$(inwin <<< 'Add-Type -AssemblyName PresentationCore; [Windows.Media.Fonts]::SystemFontFamilies | % { $_.Source } | Select-String JetBrains')"
 out="$(inwin 120 <<< '$e = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"; & $e --headless --disable-gpu --user-data-dir=C:\twentyy\edge --dump-dom file:///C:/twentyy/gate/fonts.html 2>$null | Out-String')"
 has "a browser has JetBrainsMono Nerd Font" 'Nerd Font: yes' "$out"
 has "and its Mono" 'Nerd Font Mono: yes' "$out"
 has "and the check can fail" 'No Such Font: no' "$out"
-has "WezTerm takes our configuration" 'WSL:twentyy|JetBrains' "$(inwin 120 <<< '& "$env:ProgramFiles\WezTerm\wezterm.exe" ls-fonts 2>&1 | Out-String')"
+has "WezTerm takes our configuration" 'SHIFT.*Enter.*13;2u' "$(inwin 120 <<< '& "$env:ProgramFiles\WezTerm\wezterm.exe" ls-fonts 2>&1 | Out-String; & "$env:ProgramFiles\WezTerm\wezterm.exe" show-keys | Select-String "SHIFT.*Enter"')"
 
 echo "── the distro"
 out="$(wsl check.sh 600)"

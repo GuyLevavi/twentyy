@@ -114,9 +114,18 @@ function Stage-Features {
     }
     $engine = Test-Wsl
     if ($engine) { Ok "WSL engine" }
-    if (-not $missing -and $engine) { return }
-    if (-not $PSCmdlet.ShouldProcess("WSL", "enable $($missing -join ', ')")) { return }
+    $vc = Test-Path "$env:SystemRoot\System32\vcruntime140_1.dll"
+    if ($vc) { Ok "Visual C++ runtime" }
+    if (-not $missing -and $engine -and $vc) { return }
+    if (-not $PSCmdlet.ShouldProcess("WSL and the Visual C++ runtime", "install what is missing")) { return }
     if (-not (Test-Admin)) { Invoke-Elevated "features"; return }
+    if (-not $vc) {
+        # WezTerm needs it and does not bring it.
+        $p = Start-Process (Need-Kit "VC_redist.x64.exe") -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
+        if ($p.ExitCode -eq 3010) { $script:reboot = $true }
+        elseif ($p.ExitCode -notin 0, 1638) { throw "VC_redist failed (exit $($p.ExitCode))" }
+        Did "Visual C++ runtime"
+    }
     foreach ($f in $missing) {
         & dism.exe /online /enable-feature /featurename:$f /all /norestart | Out-Null
         if ($LASTEXITCODE -eq 3010) { $script:reboot = $true }

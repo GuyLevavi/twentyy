@@ -28,6 +28,12 @@ let
       url = "https://github.com/wez/wezterm/releases/download/nightly/WezTerm-nightly-setup.exe";
       hash = "sha256-N2w5ihnFmbxCLD8ZDYBn+NjHUNt1bnXxdnA0SjkVH9Q=";
     })
+    # WezTerm needs it and does not bring it; a fresh Windows has none.
+    (fetchurl {
+      name = "VC_redist.x64.exe";
+      url = "https://download.visualstudio.microsoft.com/download/pr/e9604e21-4b79-4096-a4b3-1b63d4b55b4d/CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B/VC_redist.x64.exe";
+      hash = "sha256-zA/w6x3D9RiK5jAPrvMr9b7rpL3W6ORFqRhAcglrcTs=";
+    })
     (fetchurl {
       name = "ubuntu-24.04.5-wsl-amd64.wsl";
       url = "https://releases.ubuntu.com/24.04/ubuntu-24.04.5-wsl-amd64.wsl";
