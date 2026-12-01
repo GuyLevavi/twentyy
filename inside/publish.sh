@@ -27,7 +27,7 @@ u="$GITLAB_API/projects/$PROJECT_ID"
 listed() { # what the server holds of this version: NAME SHA256
     local id
     id="$(api "$u/packages?package_type=generic&package_name=$PACKAGE&package_version=$v&per_page=100" \
-        | jq -r --arg n "$PACKAGE" --arg v "$v" '[.[] | select(.name == $n and .version == $v)][0].id // empty')"
+        | jq -r --arg n "$PACKAGE" --arg v "$v" '[.[] | select(.name == $n and .version == $v)][0].id // empty')" || return 1
     [ -z "$id" ] || api "$u/packages/$id/package_files?per_page=100" | jq -r '.[] | "\(.file_name) \(.file_sha256)"'
 }
 have="$(listed)" || die "cannot read the package list: check the token and local/ci.env"

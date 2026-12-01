@@ -20,8 +20,9 @@ mkdir -p "$w/gl" "$w/reg"
 trap 'kill $S1 $S2 2>/dev/null' EXIT
 sleep 2
 R=127.0.0.1:8202
-podman save --quiet -o "$w/base.tar" localhost/twentyy-base:24.04 2>/dev/null
-"$C" push "$w/base.tar" $R/ns/base-pytorch:latest >/dev/null 2>&1
+# podman cannot push here (a file it may not read), so: the root as one layer.
+podman run --rm --pull=never --network=none localhost/twentyy-base:24.04 tar -c --one-file-system --ignore-failed-read --exclude=./home/ubuntu --exclude=./tmp/a -C / . 2>/dev/null > "$w/base.tar"
+"$C" append -f "$w/base.tar" -t $R/ns/base-pytorch:latest >/dev/null 2>&1
 "$C" mutate $R/ns/base-pytorch:latest -t $R/ns/base-pytorch:latest --entrypoint ./entrypoint.sh --env PATH=/opt/conda/bin:/usr/local/bin:/usr/bin:/bin --workdir /home/jensen >/dev/null
 "$C" tag $R/ns/base-pytorch:latest latest >/dev/null; "$C" copy $R/ns/base-pytorch:latest $R/ns/vscode-pytorch:latest 2>/dev/null
 # the inner repo, as a clone of the bundle with a local/ of its own
@@ -43,7 +44,10 @@ P="$w/repo/publish.sh"
 
 echo "── publish"
 no "a wrong token is an error" 'check the token' env GITLAB_TOKEN=nope "$P" "$d"
+(for _ in $(seq 400); do ps -eo args; sleep 0.01; done | grep -c '[P]RIVATE-TOKEN: tok' > "$w/seen") & S3=$!
 t "publishes" env GITLAB_TOKEN=tok "$P" "$d"
+wait $S3
+[ "$(cat "$w/seen")" = 0 ] && ok "the token is on no command line meanwhile" || bad "the token is on a command line"
 t "every file arrived" bash -c "cd '$w/gl/twentyy/$v' && sha256sum -c --quiet SHA256SUMS"
 n="$(grep -c PUT "$w/gl/log")"
 t "again: uploads nothing" env GITLAB_TOKEN=tok "$P" "$d"
@@ -53,7 +57,6 @@ cp -rl "$d" "$w/changed"; cp "$w/changed/NOTES.md" "$w/n"; echo changed >> "$w/n
 (cd "$w/changed" && cp SHA256SUMS s && mv s SHA256SUMS && sed -i "/NOTES.md/d" SHA256SUMS && sha256sum NOTES.md >> SHA256SUMS)
 no "a published release cannot be changed" 'never changes' env GITLAB_TOKEN=tok "$P" "$w/changed"
 no "a damaged folder is not published" 'damaged' bash -c "cp -rl '$d' '$w/dam'; echo x > '$w/x'; mv '$w/x' '$w/dam/MANIFEST'; GITLAB_TOKEN=tok '$P' '$w/dam'"
-ps -eo args | grep -q 'PRIVATE-TOKEN: tok' && bad "the token is on a command line" || ok "the token is on no command line"
 
 echo "── CI"
 ci() { env -u GITLAB_TOKEN CI_JOB_TOKEN=job CI_COMMIT_SHORT_SHA="$1" CI_COMMIT_BRANCH=main CI_DEFAULT_BRANCH=main PATH="$w/path" bash "$w/repo/ci/assemble.sh"; }
