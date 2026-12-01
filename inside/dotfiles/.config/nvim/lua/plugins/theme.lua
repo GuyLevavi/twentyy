@@ -1,19 +1,13 @@
 -- Everything else is Tokyo Night.
 return {
   {
-    "LazyVim/LazyVim",
-    opts = {
-      -- catppuccin compiles itself into the cache on its first load, and a
-      -- second nvim starting at that moment reads half a file.
-      colorscheme = function()
-        for _ = 1, 20 do
-          if pcall(vim.cmd.colorscheme, "catppuccin-mocha") then
-            return
-          end
-          vim.uv.sleep(100)
-        end
-        vim.cmd.colorscheme("catppuccin-mocha")
-      end,
-    },
+    "catppuccin/nvim",
+    name = "catppuccin",
+    -- It compiles itself into a cache that several starting nvims would write at
+    -- once, and read half of. Each gets its own, gone when it exits.
+    opts = function(_, opts)
+      opts.compile_path = vim.fn.tempname()
+    end,
   },
+  { "LazyVim/LazyVim", opts = { colorscheme = "catppuccin-mocha" } },
 }

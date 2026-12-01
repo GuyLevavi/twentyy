@@ -97,6 +97,10 @@ if [ -r "$REPO/local/opencode.json" ] && { [ -L "$p" ] || [ ! -e "$p" ]; }; then
     ln -sfn "$REPO/local/opencode.json" "$p"
 fi
 
+# nvims starting together race to make these, and the losers fail.
+mkdir -p "$HOME"/.local/share/nvim/lazy "$HOME"/.local/state/nvim/{swap,shada,undo,view,backup,lazy} \
+    "${XDG_CACHE_HOME:-$HOME/.cache}/nvim"
+
 # The Jupyter extension's scratch directory; its own is read-only. .bashrc
 # remakes it after a reboot.
 [ -d /tmp/twentyy-jupyter ] || mkdir -m 700 /tmp/twentyy-jupyter 2>/dev/null || true
