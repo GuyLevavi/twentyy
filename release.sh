@@ -45,5 +45,5 @@ chmod 755 "$out.tmp/crane"
 (cd "$out.tmp" && sha256sum -- * > ../SHA256SUMS.tmp && mv ../SHA256SUMS.tmp SHA256SUMS)
 mv "$out.tmp" "$out"
 ./split.sh "$out" "$out-b64"
-./gates/release.sh "$out" || die "the release folder failed its own gate: do not carry it"
+{ ./gates/release.sh "$out" && ./gates/ci.sh "$out"; } || die "the release folder failed its own gate: do not carry it"
 echo "release $v: $out, and $out-b64 to carry"

@@ -102,9 +102,20 @@ sqlite3 -batch x.db 'create table t(a); insert into t values(7);'
 key 'clear; printf "dbpw\n" | sqlit connections add postgresql --name pg --server 127.0.0.1 --port 1 --database d --username u --password-stdin; clear' 5
 key 'clear; sqlit query -c pg -q "select 1"' 3; key "$pw" 8
 if scr | grep -qi refused; then ok "sqlit asks for the passphrase and uses the saved password"; else bad "sqlit asks for the passphrase and uses the saved password" "$(scr)"; fi
+key 'clear; passage insert -m llm/key' 1; tmux -L p send-keys -t p -l 'llm-secret'; tmux -L p send-keys -t p Enter C-d; sleep 2
+key 'clear; twentyy secret llm/key' 2; key "$pw" 4; key 'clear; twentyy secret llm/key' 3
+if scr | grep -q '^llm-secret'; then ok "twentyy secret asks once, then answers from memory"; else bad "twentyy secret asks once, then answers from memory" "$(scr)"; fi
+cp -r $REPO repo3; mkdir -p repo3/local
+printf '{"model":"p/m","provider":{"p":{"npm":"@ai-sdk/openai-compatible","options":{"apiKey":"{env:TWENTYY_LLM_KEY}","baseURL":"http://127.0.0.1:9/v1"},"models":{"m":{"name":"m"}}}},"enabled_providers":["p"]}' > repo3/local/opencode.json
+repo3/libexec/link >/dev/null
+key 'clear; opencode debug config > oc.json; wc -c oc.json' 12
+if grep -q llm-secret oc.json && grep -q tombi oc.json; then ok "opencode gets the inner provider and its key, merged with ours"; else bad "opencode gets the inner provider and its key, merged with ours" "$(head -c 600 oc.json; scr)"; fi
+mv oc.json /tmp/oc.json; $REPO/libexec/link >/dev/null
 tmux -L p kill-server
+openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/x.key -out repo3/local/ca-bundle.crt -subj '/CN=Soon Gone' -days 12 2>/dev/null
+has "doctor warns of a CA about to expire" 'Soon Gone.*expires' repo3/libexec/doctor
 t "doctor is happy with it" twentyy doctor --offline
-t "no secret in clear on the PVC" bash -c '! grep -rqaE "tok-123|dbpw" /data/guy --include=* --exclude=*.sock 2>/dev/null'
+t "no secret in clear on the PVC" bash -c '! grep -rqaE "tok-123|dbpw|llm-secret" /data/guy --include=* --exclude=*.sock 2>/dev/null'
 
 echo "── moving from twentyx"
 O=/data/guy

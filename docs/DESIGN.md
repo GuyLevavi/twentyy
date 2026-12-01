@@ -331,7 +331,7 @@ inside/                       = the inner repo
   bin/twentyy                 update | link | doctor | pids | gc | rollback
   libexec/                    entrypoint, limits, opencode
   dotfiles/                   fish, bash, nu, tmux, starship, nvim, opencode, sqlit
-  ci/.gitlab-ci.yml           fetch tar from package -> crane append
+  .gitlab-ci.yml  ci/         fetch tar from package -> crane append
   publish.sh                  release folder -> GitLab generic package
   windows/                    SETUP.ps1, first-boot.sh, wezterm.lua, client settings
   local/                      inner-only, empty outside (.gitkeep)

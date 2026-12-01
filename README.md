@@ -49,6 +49,8 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 - **vscode**: a probe in the pod asks VS Code what works (every extension, language servers, a
   debug session, notebooks on each Python), through code-server in a cut-off headless
   browser and through the desktop client over ssh.
+- **launcher**: code-server behind RunAI's path, and what it survives.
+- **ci**: publishing, CI and `twentyy update` against a local registry and package server.
 - **release**: on the cut folder: parts lost and damaged on the way, the bundle, installing,
   updating and rolling back on a clean Ubuntu.
 
