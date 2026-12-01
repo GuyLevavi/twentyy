@@ -12,6 +12,12 @@ HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=/dev/null
 [ ! -r /opt/twentyy/etc/session.env ] || . /opt/twentyy/etc/session.env
 
+# The inner provider reads its key from the environment, never from a file.
+if [ -z "${TWENTYY_LLM_KEY:-}" ] && [ -e "${PASSAGE_DIR:-$HOME/.passage/store}/llm/key.age" ] && [ -t 0 ]; then
+    TWENTYY_LLM_KEY="$("$HERE/secret" llm/key || true)"
+    export TWENTYY_LLM_KEY
+fi
+
 export PRELOAD_ORIGINAL="${LD_PRELOAD:-}" # byte for byte
 if [ -n "${LD_PRELOAD:-}" ] && [[ "$LD_PRELOAD" =~ ${PRELOAD_PATTERN:-/runai/shared/} ]]; then
     # libc must come from the glibc opencode itself links, or it is a

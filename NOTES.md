@@ -8,4 +8,7 @@ The first twentyy. A new WSL distro (Ubuntu 24.04) and new image tags, next to t
 - WSL: `install.sh --from .` in this folder, then clone `inside.bundle` (branch `inner-main`)
   to `~/twentyy` and run `~/twentyy/bin/twentyy link`.
 - Put the internal CA in `~/twentyy/local/ca-bundle.crt` before `twentyy link`.
-- Not in it: the inner CI, the Windows setup, `twentyy gc`, updating from the package registry.
+- Inner, once: `local/ci.env` (from `ci/ci.env.example`), `local/ca-bundle.crt`,
+  `local/opencode.json`, and the CI variables it names. Then `./publish.sh <folder>` and push.
+- Boxes: `twentyy update` installs the newest published release.
+- Not in it: the Windows setup, `twentyy gc`.

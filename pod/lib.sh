@@ -25,7 +25,7 @@ bridge() {
     for _ in $(seq 1 60); do [ -S "$1" ] && break; sleep 0.5; done
     "$(nix build --inputs-from . --no-link --print-out-paths nixpkgs#socat 2>/dev/null)/bin/socat" "TCP-LISTEN:$2,bind=127.0.0.1,reuseaddr,fork" "UNIX-CONNECT:$1" 2>/dev/null &
     BRIDGE=$!
-    for _ in $(seq 1 40); do curl -sf -o /dev/null "http://127.0.0.1:$2/healthz" && break; sleep 0.5; done
+    for _ in $(seq 1 40); do curl -sf -o /dev/null "http://127.0.0.1:$2${3:-/healthz}" && break; sleep 0.5; done
 }
 unbridge() { [ -z "$BRIDGE" ] || kill "$BRIDGE" 2>/dev/null; BRIDGE=; }
 

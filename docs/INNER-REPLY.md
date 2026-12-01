@@ -73,7 +73,7 @@ Crane appends layers registry-side in an unprivileged job whose image has bash, 
 jq. CI can push extra tags and its job token can read packages, so `<base>+tar` cached plus a
 repo layer per push (DESIGN section 1) is what they already do. Unknown: the maximum package
 size, registry layer limits and tag cleanup. A raw multi-GB upload gets a 504 from the proxy,
-so `publish.sh` should upload the base64 parts, not the tar.
+which round 2 did not see again.
 
 `opt/twentyy/etc` is in the tar with mode 775, because the entrypoint writes `session.env`
 there as an arbitrary uid with gid 0.
@@ -97,17 +97,30 @@ access tokens with `api` scope over HTTPS.
 - Kept against the suggestion: chafa and poppler (yazi's previews), zstd (archives). The usage
   numbers are one person's top ten in one pod, with nothing from WSL.
 
-## Still open
+## Round 2 (2026-12-01)
 
-`QUESTIONS-2.md` has them, in the order they matter. Remote-SSH (and so sshd in pods) is a
-convenience for desktop VS Code now that Zed is gone. code-server in the browser is the main way in,
-so the real `runai exec -i` check is not asked again.
+| # | Inner says | twentyy |
+|---|---|---|
+| 1, 3 | RunAI opens container port 8080 under `/<project>/<job>/`. Its gateway does the login. nginx strips the path, code-server listens on 0.0.0.0:8081 with no password | `libexec/vscode-launcher` does the same with our nginx and code-server, but code-server sits on a private unix socket: on a TCP port every other pod could open it past the login. Either one dying is restarted, and the pod stays up |
+| 2 | The base's launcher, `./entrypoint.sh`, is not in the image | It is relative to the image's working directory, and they looked from `/data`. CI records that directory (`BASE_WORKDIR`) and the entrypoint runs it from there. If it cannot run, the pod stays up |
+| 4 | A 2 GB generic package uploads in 128 s | `publish.sh` uploads the tar whole. The 504 from round 1 did not happen |
+| 5 | crane in a job without privileges; crane's own login file does not work for a literal `$app` user | `.gitlab-ci.yml` and `ci/assemble.sh`, with a static crane from the release and the login file written by hand |
+| 6 | The first certificate in the CA bundle (an intermediate, of 62) **expires on 2026-12-13**. It has the key usage extension | Python 3.13 accepts it. `twentyy doctor` lists what expires within 30 days in `local/ca-bundle.crt`. Someone inside has to renew the bundle, in twentyx too |
+| 7 | Pods use Ubuntu's public mirrors (unreachable). The internal mirror was not tried | The apt bundle (DESIGN section 8) is still needed |
+| 8 | opencode's provider block | `local/opencode.json`, with `"apiKey": "{env:TWENTYY_LLM_KEY}"`. The launcher takes the key from passage (`llm/key`), once per 8 hours |
+| 9 | `/etc/passwd` **is** writable, because the pod's gid is 0. glibc is 2.39 | As suspected in round 1. Both cases work and are tested |
+| 10 | On a GPU pod CUDA works, also under opencode, with no `LD_PRELOAD`; NVML is in `/usr/lib/x86_64-linux-gnu` | btop's wrapper looks there first. Their GPU pod was OOM-killed three times that day |
+| 11, 12 | Unknown; nu and curl agree everywhere they tried | Nothing to fix until someone sees it |
+| 13 | `sqlitedump` is a program that Nix's sqlite ships | It ships no such program. Ours is a wrapper around `sqlite3 .dump` |
+| 14 | Windows 11 24H2, PowerShell 5.1, WSL 2.9.12, VS Code 1.115.0 at the pinned commit | The client matches |
+
+Still open: whether `noble` installs through the internal mirror, and which fish copy fails.
 
 ## `local/` in the inner repo
 
 | File | Holds |
 |---|---|
 | `ca-bundle.crt` | the internal root CA, PEM |
-| `ci.env` | GitLab URL, project id, push and base registries, image names, Artifactory URL and repo keys |
-| `opencode.json` | provider, model and endpoint. Keys come from passage, never from here |
+| `ci.env` | GitLab API and project id, base and push registries, variants (see `ci/ci.env.example`) |
+| `opencode.json` | provider, model and endpoint, with `"apiKey": "{env:TWENTYY_LLM_KEY}"`. The key itself is in passage |
 | `pip.conf`, `uv.toml` | index URLs and trusted hosts |

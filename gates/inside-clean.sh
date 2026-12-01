@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 bad="$(find inside \( -name '*.nix' -o -name 'flake.*' \) -print; grep -rnI '/nix/store' inside || true)"
 [ -z "$bad" ] || { printf 'inside/ is not clean of Nix:\n%s\n' "$bad" >&2; exit 1; }
-for f in inside/bin/twentyy inside/libexec/{link,doctor,entrypoint,opencode,pids,tmux-status,limits.sh} pod.sh gates/*.sh; do
+for f in inside/bin/twentyy inside/libexec/{link,doctor,entrypoint,opencode,pids,vscode-launcher,secret,update,import,shell,sqlit,sshd-inetd,passage-init,tmux-status,limits.sh} pod.sh gates/*.sh; do
     bash -n "$f"
 done
 echo "inside/ is clean"

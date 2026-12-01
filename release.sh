@@ -9,6 +9,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 v="$(cat VERSION)" rev="$(git rev-parse HEAD)"
 die() { echo "release.sh: $*" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || die "uncommitted changes"
+[ "$(cat inside/RELEASE)" = "$v" ] || die "inside/RELEASE is not $v"
 [ ! -e "dist/$v" ] || die "dist/$v exists: raise VERSION, a release is never changed"
 grep -q "^## $v\$" NOTES.md || die "NOTES.md has no \"## $v\" section"
 
@@ -39,8 +40,10 @@ STORE_PATHS=$(nix build .#tarball.closure --no-link --print-out-paths | sed 's|$
 M
 awk -v v="## $v" '$0 == v {p=1} /^## / && $0 != v {p=0} p' NOTES.md > "$out.tmp/NOTES.md"
 cp inside/libexec/update "$out.tmp/install.sh"
+cp "$(nix build .#crane --no-link --print-out-paths | grep -v -- -man | head -1)/bin/crane" "$out.tmp/crane"
+chmod 755 "$out.tmp/crane"
 (cd "$out.tmp" && sha256sum -- * > ../SHA256SUMS.tmp && mv ../SHA256SUMS.tmp SHA256SUMS)
 mv "$out.tmp" "$out"
 ./split.sh "$out" "$out-b64"
-./gates/release.sh "$out" || die "the release folder failed its own gate: do not carry it"
+{ ./gates/release.sh "$out" && ./gates/ci.sh "$out"; } || die "the release folder failed its own gate: do not carry it"
 echo "release $v: $out, and $out-b64 to carry"

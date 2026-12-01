@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install a release on a box (WSL). Also shipped in the release as install.sh,
 # for a box that has no twentyy yet. Pods do not update: they pull a new image.
+#   twentyy update [VERSION]      from the package registry: the newest, or that one
 #   twentyy update --from DIR     DIR is what reassemble.sh made
 #   twentyy rollback [VERSION]    point `current` at another installed release
 set -euo pipefail
@@ -33,7 +34,36 @@ case "${1:-}" in
         relink
         exit ;;
     --from) dir="${2:?usage: twentyy update --from DIR}" ;;
-    *) sed -n '4,5s/^# *//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+    -*) sed -n '4,6s/^# *//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+    *)
+        repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+        [ -r "$repo/local/ci.env" ] || die "no $repo/local/ci.env; or use --from DIR"
+        while IFS='=' read -r k val; do
+            [[ "$k" =~ ^[A-Z_]+$ ]] && printf -v "$k" '%s' "$val"
+        done < "$repo/local/ci.env"
+        # shellcheck source=/dev/null
+        [ ! -r "$HOME/.config/twentyy/env" ] || . "$HOME/.config/twentyy/env"
+        token="${GITLAB_TOKEN:-$(glab auth token 2>/dev/null || true)}"
+        cfg="$(mktemp)"
+        chmod 600 "$cfg"
+        [ -z "$token" ] || printf 'header = "PRIVATE-TOKEN: %s"\n' "$token" > "$cfg"
+        get() { curl -fsSL --retry 3 --connect-timeout 20 -K "$cfg" "$@"; }
+        u="$GITLAB_API/projects/$PROJECT_ID"
+        want="${1:-}"
+        if [ -z "$want" ]; then
+            want="$(get "$u/packages?package_type=generic&package_name=$PACKAGE&per_page=100" \
+                | jq -r --arg n "$PACKAGE" '.[] | select(.name == $n) | .version' | sort -V | tail -n 1)" || die "cannot read the package list"
+        fi
+        [ -n "$want" ] || die "nothing is published"
+        dir="${XDG_CACHE_HOME:-$HOME/.cache}/twentyy-release/$want"
+        mkdir -p "$dir"
+        say "release $want"
+        for f in SHA256SUMS MANIFEST "twentyy-$want.tar.gz"; do
+            if [ "$f" != SHA256SUMS ] && [ -f "$dir/$f" ] && (cd "$dir" && grep "  $f\$" SHA256SUMS | sha256sum -c --quiet 2>/dev/null); then continue; fi
+            get -o "$dir/$f" "$u/packages/generic/$PACKAGE/$want/$f" || die "cannot fetch $f of $want"
+        done
+        : > "$cfg"
+        ;;
 esac
 
 # A distro whose store Nix garbage-collects would lose all of this.
@@ -46,7 +76,7 @@ v="$(sed -n 's/^VERSION=//p' MANIFEST)"
 tar="twentyy-$v.tar.gz"
 [[ "$v" =~ ^[0-9A-Za-z.-]+$ ]] && [ -f "$tar" ] || die "no $tar in $dir"
 say "checking $tar"
-sha256sum -c --quiet SHA256SUMS || die "the folder is damaged: run reassemble.sh again"
+sha256sum -c --quiet --ignore-missing SHA256SUMS || die "the folder is damaged: run reassemble.sh again"
 if whole "$v" && [ "$(readlink "$R/current")" = "releases/$v" ]; then
     say "$v is already installed"
 else

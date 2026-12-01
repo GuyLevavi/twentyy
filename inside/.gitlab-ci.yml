@@ -1,0 +1,18 @@
+# Builds the pod images. Site values are in local/ci.env (inner-only): copy
+# ci/ci.env.example there. Nothing is pulled: crane works registry-side, so a
+# 30 GB base costs its manifest.
+#
+#   <variant>-<commit>   every push that can change an image
+#   latest-<variant>     the same, on the default branch
+#
+# The release layer is appended once per release and base, and reused.
+stages: [assemble]
+
+assemble:
+  stage: assemble
+  image: $JOB_IMAGE            # needs bash, curl, tar, jq. A CI/CD variable
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - bash ci/assemble.sh

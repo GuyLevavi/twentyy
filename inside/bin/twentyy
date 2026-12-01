@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# twentyy update --from DIR | rollback [VERSION] | link | doctor [--offline] | pids [...] | passage-init | import [DIR] | shell [NAME] | version
+# twentyy update [VERSION | --from DIR] | rollback [VERSION] | link | doctor [--offline] | pids [...] | passage-init | secret NAME | import [DIR] | shell [NAME] | version
 set -euo pipefail
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 cmd="${1:-help}"
 [ $# -eq 0 ] || shift
 case "$cmd" in
-    link | doctor | pids | passage-init | import) exec "$REPO/libexec/$cmd" "$@" ;;
+    link | doctor | pids | passage-init | import | secret) exec "$REPO/libexec/$cmd" "$@" ;;
     shell) exec "$REPO/libexec/shell" "${1:---which}" ;;
     update) exec "$REPO/libexec/update" "$@" ;;
     rollback) exec "$REPO/libexec/update" --rollback "$@" ;;

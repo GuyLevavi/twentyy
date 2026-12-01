@@ -21,7 +21,7 @@ printf 'needle_in_haystack\n' > sub/found.txt
 
 export RESULT="$HOME/result" NVIM_LOG_FILE="$HOME/nvim.log" TERM=xterm-256color
 : > "$RESULT"
-[ ! -e "$HOME/.local/share/nvim" ] && [ ! -e "$HOME/.local/state/nvim" ] || { echo "state is not empty"; exit 1; }
+[ -z "$(find "$HOME/.local/share/nvim" "$HOME/.local/state/nvim" -type f 2>/dev/null)" ] || { echo "state is not empty"; exit 1; }
 
 tmux -f /dev/null new-session -d -x 160 -y 50 -s nv \
     "strace -f -qq -s 300 -e trace=connect,sendto,execve -o $HOME/strace nvim -c 'luafile /gates/nvim.lua' 2>$HOME/stderr"

@@ -7,7 +7,7 @@
 #   ./pod.sh vscode         VS Code 1.115.0 (desktop) into the dev pod
 #   ./pod.sh browser        code-server of the dev pod at 127.0.0.1:8115
 #   ./pod.sh run CMD...     one command in a fresh pod with an empty $HOME
-#   ./pod.sh test [GATE]    doctor smoke base shells nvim yazi stress vscode
+#   ./pod.sh test [GATE]    doctor smoke base launcher shells nvim yazi stress vscode
 #   ./pod.sh stop           stop the dev pod (and its postgres)
 #   ./pod.sh reset          forget the dev pod's $HOME
 #

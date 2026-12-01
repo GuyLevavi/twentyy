@@ -75,12 +75,31 @@ elif [ -w /etc/passwd ]; then
         && printf '%s\n' "$pw" > /etc/passwd
 fi
 
+# And the pod's extra groups have no name: "cannot find name for group id".
+if [ -w /etc/group ]; then
+    for g in $(id -G); do
+        getent group "$g" >/dev/null 2>&1 || printf 'workspace-%s:x:%s:\n' "$g" "$g" >> /etc/group
+    done
+fi
+
 "$REPO/libexec/link" > /dev/null || warn "twentyy link failed, \$HOME is incomplete"
 # shellcheck source=/dev/null
 [ ! -r "$HOME/.config/twentyy/env" ] || . "$HOME/.config/twentyy/env"
 [ "${TWENTYY_PIDS_WATCH:-1}" = 0 ] || "$REPO/libexec/pids" --watch < /dev/null > /dev/null 2>&1 &
 
 [ $# -eq 0 ] || exec "$@"
-# shellcheck disable=SC2086 # a command line recorded from the base's config
-[ -z "${BASE_ENTRYPOINT:-}" ] || exec ${BASE_ENTRYPOINT}
-exec /bin/bash -l
+[ "${TWENTYY_START:-}" != vscode ] || exec "$REPO/libexec/vscode-launcher"
+# What the base would have run, from where it would have: ours replaced its
+# ENTRYPOINT. A base whose launcher cannot run here must not take the pod with it.
+if [ -n "${BASE_ENTRYPOINT:-}" ]; then
+    # shellcheck disable=SC2086 # a command line recorded from the base's config
+    set -- $BASE_ENTRYPOINT
+    if (cd "${BASE_WORKDIR:-/}" 2>/dev/null && command -v "$1" >/dev/null); then
+        cd "${BASE_WORKDIR:-/}"
+        case "$1" in bash | sh | /bin/bash | /bin/sh) [ -t 0 ] || set -- sleep infinity ;; esac
+        exec "$@"
+    fi
+    warn "the base's $1 cannot run here"
+fi
+[ ! -t 0 ] || exec /bin/bash -l
+exec sleep infinity
