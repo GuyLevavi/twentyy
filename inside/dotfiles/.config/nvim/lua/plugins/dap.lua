@@ -1,5 +1,24 @@
 return {
   {
+    "mfussenegger/nvim-dap-python",
+    config = function()
+      require("dap-python").setup("debugpy-adapter")
+      -- The first start of the adapter can pass nvim-dap's 4 s on a busy pod.
+      local dap = require("dap")
+      for _, name in ipairs({ "python", "debugpy" }) do
+        local orig = dap.adapters[name]
+        if type(orig) == "function" then
+          dap.adapters[name] = function(cb, config)
+            orig(function(a)
+              a.options = vim.tbl_extend("force", a.options or {}, { initialize_timeout_sec = 30 })
+              cb(a)
+            end, config)
+          end
+        end
+      end
+    end,
+  },
+  {
     "rcarriga/nvim-dap-ui",
     init = function()
       -- dap-ui only autoscrolls a focused console; unfocused, its view stays past the
