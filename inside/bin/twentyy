@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# twentyy link | doctor [--offline] | pids [...] | passage-init | import [DIR] | shell [NAME] | version
+# twentyy update --from DIR | rollback [VERSION] | link | doctor [--offline] | pids [...] | passage-init | import [DIR] | shell [NAME] | version
 set -euo pipefail
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 cmd="${1:-help}"
@@ -7,6 +7,8 @@ cmd="${1:-help}"
 case "$cmd" in
     link | doctor | pids | passage-init | import) exec "$REPO/libexec/$cmd" "$@" ;;
     shell) exec "$REPO/libexec/shell" "${1:---which}" ;;
+    update) exec "$REPO/libexec/update" "$@" ;;
+    rollback) exec "$REPO/libexec/update" --rollback "$@" ;;
     version) cat /opt/twentyy/current/VERSION ;;
     *) sed -n '2s/..//p' "${BASH_SOURCE[0]}" ;;
 esac
