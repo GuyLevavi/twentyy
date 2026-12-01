@@ -42,12 +42,19 @@ desktop() {
     local data; data="$(mktemp -d)"
     client_settings "$data" "$run/ssh_config" "$pod"
     [ -x build-vscode/bin/code ] || nix build .#vscode-desktop -o build-vscode
-    gate_tools -c xvfb-run -a -s "-screen 0 1400x900x24" "$PWD/build-vscode/bin/code" --wait --no-sandbox --disable-gpu \
+    # Xvfb and nothing else: with a Wayland session it would open on your screen.
+    gate_tools -c env -u WAYLAND_DISPLAY -u NIXOS_OZONE_WL -u XDG_SESSION_TYPE xvfb-run -a -s "-screen 0 1400x900x24" "$PWD/build-vscode/bin/code" --wait --ozone-platform=x11 --no-sandbox --disable-gpu \
         --user-data-dir "$data" --remote "ssh-remote+$pod" /data/guy/twentyy/w > "$run/code.log" 2>&1 &
     local ui=$!
-    for _ in $(seq 1 480); do podman "${EXEC[@]}" "$pod" test -e /data/guy/twentyy/probe.out && break; sleep 1; done
+    for _ in $(seq 1 480); do podman "${EXEC[@]}" "$pod" test -e /data/guy/twentyy/probe.out && break; kill -0 "$ui" 2>/dev/null || break; sleep 1; done
     report "$pod"
-    kill "$ui" 2>/dev/null; podman kill "$pod" >/dev/null 2>&1
+    # Close the client, and only then let xvfb-run take its screen down.
+    # Asked to quit it waits for the remote. Not xvfb-run, whose arguments name it too.
+    pkill -KILL -f -- "lib/vscode/code .*$data" 2>/dev/null
+    for _ in $(seq 20); do kill -0 "$ui" 2>/dev/null || break; sleep 1; done
+    kill "$ui" 2>/dev/null
+    if pgrep -f -- "$data" >/dev/null; then echo "FAIL VS Code is still running"; rc=1; else echo "ok   VS Code is closed"; fi
+    podman kill "$pod" >/dev/null 2>&1
     [ $rc = 0 ] || { tail -5 "$run/code.log"; find "$data/logs" -name '*Remote*SSH*.log' -exec tail -25 {} + 2>/dev/null; }
 }
 for g; do
