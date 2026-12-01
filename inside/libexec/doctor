@@ -93,6 +93,25 @@ for f in .config/glab-cli/config.yml .git-credentials .netrc; do
     fi
 done
 
+say certificates
+ca="${SSL_CERT_FILE:-/etc/ssl/certs/ca-certificates.crt}"
+[ ! -r "$REPO/local/ca-bundle.crt" ] || ca="$REPO/local/ca-bundle.crt"
+if [ -r "$ca" ]; then
+    old=0 n=0
+    tmp="$(mktemp -d)"
+    awk -v d="$tmp" '/BEGIN CERT/ { n++ } n { print > (d "/" n ".pem") }' "$ca"
+    for c in "$tmp"/*.pem; do
+        n=$((n + 1))
+        openssl x509 -in "$c" -noout -checkend 2592000 >/dev/null 2>&1 && continue
+        old=$((old + 1))
+        # Public roots expire all the time; the inner bundle's are ours to renew.
+        [ "$ca" != "$REPO/local/ca-bundle.crt" ] || note "$(openssl x509 -in "$c" -noout -subject -enddate 2>/dev/null | paste -sd' ' | sed 's/subject=//; s/notAfter=/expires /')"
+    done
+    kv bundle "$ca ($n certificates, $old expired or within 30 days)"
+else
+    bad "no CA bundle at $ca"
+fi
+
 say python
 if p="$(command -v python3)"; then
     kv python3 "$p ($(python3 -c 'import sys; print(sys.version.split()[0])'))"

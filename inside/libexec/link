@@ -91,6 +91,12 @@ vs="$HOME/.vscode-server/bin/$(cat "$CUR/share/vscode-commit")"
 mkdir -p "$vs"
 for f in "$CUR"/share/vscode-server/*; do ln -sfn "$f" "$vs/${f##*/}"; done
 
+# The inner provider, if inner has one; opencode merges it with opencode.jsonc.
+p="$HOME/.config/opencode/opencode.json"
+if [ -r "$REPO/local/opencode.json" ] && { [ -L "$p" ] || [ ! -e "$p" ]; }; then
+    ln -sfn "$REPO/local/opencode.json" "$p"
+fi
+
 # The Jupyter extension's scratch directory; its own is read-only. .bashrc
 # remakes it after a reboot.
 [ -d /tmp/twentyy-jupyter ] || mkdir -m 700 /tmp/twentyy-jupyter 2>/dev/null || true

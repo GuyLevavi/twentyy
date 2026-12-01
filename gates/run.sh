@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 IMAGE="$1"; shift
-[ $# -gt 0 ] || set -- doctor smoke base shells nvim yazi stress vscode
+[ $# -gt 0 ] || set -- doctor smoke base launcher shells nvim yazi stress vscode
 rc=0
 cd .. && . pod/lib.sh && cd gates
 [ -e hostile.so ] || (cd .. && nix shell .#gate-tools -c gcc -shared -fPIC -o gates/hostile.so gates/hostile-preloader.c)
@@ -42,6 +42,7 @@ for g; do
                 [ "$o" = /runai/x.so ] && echo "ok   RunAI's preload reaches an ssh session" || { echo "FAIL RunAI's preload over ssh: $o"; rc=1; }
                 unset SSH_USER; podman kill $n >/dev/null 2>&1
             done ;;
+        launcher) pod bash /gates/launcher.sh || rc=1 ;;
         *) pod bash "/gates/$g.sh" || rc=1 ;;
     esac
 done

@@ -22,6 +22,11 @@
       packages.${system} = {
         inherit nvim;
         inherit (local) sqlit opencode;
+        # Static, so inner's CI runs it with no /nix/store.
+        crane = pkgs.go-containerregistry.overrideAttrs (old: {
+          env = (old.env or { }) // { CGO_ENABLED = "0"; };
+          doCheck = false;
+        });
         # What the host-side gates and the playground need.
         gate-tools = pkgs.buildEnv {
           name = "twentyy-gate-tools";

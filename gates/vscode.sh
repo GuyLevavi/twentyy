@@ -25,9 +25,11 @@ code_server() {
         -v "$GATES:/gates:ro" "$BASED" "${AS[@]}" bash -c \
         'bash /gates/vscode-seed.sh; e=~/.local/share/code-server/extensions; mkdir -p $e; cp -r /gates/vscode-probe $e/twentyy.probe-0.0.1
          (while [ ! -e ~/probe.out ]; do sleep 1; done; sleep 1; touch /sock/res/done) &
-         exec code-server --socket /sock/cs.sock --auth none --disable-telemetry --disable-update-check --disable-workspace-trust ~/w' >/dev/null
-    bridge "$run/cs.sock" 8116
-    gate_tools -c python3 -I gates/browser.py "http://127.0.0.1:8116/?folder=/data/guy/twentyy/w" "$run/res/done" "$run/res/code-server.png" 480
+         export TWENTYY_LISTEN=unix:/sock/cs.sock TWENTYY_FOLDER=$HOME/w RUNAI_PROJECT=my-project RUNAI_JOB_NAME=guy-local
+         exec /opt/twentyy/repo/libexec/vscode-launcher' >/dev/null
+    bridge "$run/cs.sock" 8116 /twentyy-alive
+    for _ in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:8116/my-project/guy-local/healthz && break; sleep 1; done
+    gate_tools -c python3 -I gates/browser.py "http://127.0.0.1:8116/my-project/guy-local?folder=/data/guy/twentyy/w" "$run/res/done" "$run/res/code-server.png" 480
     unbridge
     report "$pod"
     podman kill "$pod" >/dev/null 2>&1
