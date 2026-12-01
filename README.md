@@ -37,6 +37,9 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 - **doctor**: closure complete, dotfiles in place, every command in `inside/REQUIRED`, no network.
 - **smoke**: each tool runs, themes, OSC 52 copy, sqlit and passage, offline Python, opencode
   against a hostile `LD_PRELOAD`, code-server, the WSL macros against stand-ins.
+- **base**: on a stand-in for the pytorch bases, with an `/etc/passwd` it cannot write: ssh without
+  root, the base's Python and torch in notebooks, an internal CA without root, passage with a
+  typed passphrase, moving from twentyx.
 - **shells**: fish, nu, xonsh and bash in a terminal: clean start, starship, atuin, zoxide,
   direnv, carapace.
 - **nvim**: the first start with empty state, driven by keys, under strace. It fails on a WARN,

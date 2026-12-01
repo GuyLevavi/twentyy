@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Copy state from a twentyx home into this one. Never moves, never overwrites,
+# never touches the old home; rerun it any time.
+#   twentyy import [DIR]      pods: DIR defaults to the twentyx home beside this one
+# From the twentyx WSL distro (NixOS-WSL), in the twentyy one:
+#   mkdir ~/old && wsl.exe -d twentyx -- bash -lc 'cd; tar -c --ignore-failed-read \
+#     .local/share/atuin .local/share/zoxide .ssh .config/glab-cli' | tar -x -C ~/old
+#   twentyy import ~/old
+set -euo pipefail
+old="${1:-${HOME%/twentyy}}"
+[ -d "$old" ] && [ "$old" != "$HOME" ] || { echo "usage: twentyy import DIR" >&2; exit 1; }
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+
+# Databases. Opening one in place would leave files beside it, so work on a copy
+# taken with its write-ahead log. An atuin history already here is merged.
+tmp="$(mktemp -d)"
+for db in .local/share/atuin/history.db .local/share/opencode/opencode-stable.db .local/share/opencode/opencode.db; do
+    [ -f "$old/$db" ] || continue
+    for x in "" -wal; do [ ! -f "$old/$db$x" ] || cp "$old/$db$x" "$tmp/db$x"; done
+    if [ ! -e "$HOME/$db" ]; then
+        mkdir -p "$(dirname "$HOME/$db")"
+        sqlite3 "$tmp/db" ".backup '$HOME/$db'" && echo "copied $db"
+    elif [ "${db##*/}" = history.db ]; then
+        sqlite3 "$HOME/$db" "attach '$tmp/db' as o; insert or ignore into main.history select * from o.history; select 'merged ' || changes() || ' lines of atuin history';" \
+            || echo "could not merge atuin history (a different version?)"
+    fi
+    sqlite3 "$tmp/db" 'pragma wal_checkpoint(truncate); pragma journal_mode=delete;' >/dev/null
+done
+# Files and small directories. Links are the old linker's, not yours.
+for p in .local/share/atuin/key .local/share/opencode/storage .local/share/zoxide .local/share/fish/fish_history \
+    .local/share/nvim/shada .ssh .runai .config/glab-cli .config/runai .config/sqlit .config/opencode/opencode.json .passage; do
+    if [ -e "$old/$p" ] && [ ! -L "$old/$p" ] && [ ! -e "$HOME/$p" ]; then
+        mkdir -p "$(dirname "$HOME/$p")"
+        cp -a "$old/$p" "$HOME/$p" && echo "copied $p"
+    fi
+done
+if [ -s "$old/.gitconfig" ] && [ ! -L "$old/.gitconfig" ] && [ ! -s "$HOME/.gitconfig" ]; then
+    cp "$old/.gitconfig" "$HOME/.gitconfig" && echo "copied .gitconfig"
+fi
+for p in .ssh .passage .config/glab-cli .runai; do [ ! -d "$HOME/$p" ] || chmod -R go= "$HOME/$p"; done
+echo "Not copied: venvs (use them where they are: $old/.venv), models (HF_HOME and TORCH_HOME already point at them)."
+[ ! -d "$old/.config/opencode" ] || [ ! -f "$old/.config/opencode/opencode.jsonc" ] || [ -L "$old/.config/opencode/opencode.jsonc" ] \
+    || echo "Your opencode provider is in $old/.config/opencode/opencode.jsonc: put it in ~/.config/opencode/opencode.json."
+: "$REPO"

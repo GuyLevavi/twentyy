@@ -26,13 +26,16 @@ runCommand "twentyy-${version}.tar.gz"
     cp ${closure}/store-paths $r/store-paths
     chmod -R u+rwX,go+rX root
     ln -s releases/${version} root/opt/twentyy/current
+    # The entrypoint writes session.env here as an arbitrary uid with gid 0.
+    mkdir root/opt/twentyy/etc
+    chmod 775 root/opt/twentyy/etc
 
     # --hard-dereference: an optimised store hard-links equal files (symlinks
     # too), which would make the tar depend on the build host.
     t="tar --hard-dereference --owner=0 --group=0 --sort=name --mtime=@1 --format=gnu"
     sed 's|^/||' ${closure}/store-paths > paths.txt
     $t -C / -cf out.tar -T paths.txt
-    $t --mode=g=u -C root -rf out.tar opt/twentyy/releases
+    $t --mode=g=u -C root -rf out.tar opt/twentyy/releases opt/twentyy/etc
     $t -C root -rf out.tar opt/twentyy/current
     pigz -n -6 -p ''${NIX_BUILD_CORES:-4} < out.tar > $out
   ''

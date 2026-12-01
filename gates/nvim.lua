@@ -136,6 +136,24 @@ local function run()
   vim.cmd.edit("t.md")
   check("render-markdown loads", wait(3000, function() return package.loaded["render-markdown"] end) ~= false)
 
+  do
+    vim.cmd.edit("ugly.py")
+    attached("basedpyright")
+    wait(8000, function() return #vim.diagnostic.get(0) > 0 end)
+    sleep(2500)
+    local codes = {}
+    for _, d in ipairs(vim.diagnostic.get(0)) do
+      if (d.source or ""):lower():find("pyright") then codes[#codes + 1] = tostring(d.code) end
+    end
+    table.sort(codes)
+    check("basedpyright is on standard: the real error only", table.concat(codes, ",") == "reportAssignmentType", table.concat(codes, ","))
+    vim.api.nvim_buf_set_lines(0, 0, 0, false, { "z  =  {  'a':1  }" })
+    vim.cmd("silent write")
+    sleep(1500)
+    check("no format on save", vim.fn.readfile("ugly.py")[1] == "z  =  {  'a':1  }", vim.fn.readfile("ugly.py")[1])
+    vim.bo.modified = false
+  end
+
   -- 5. completion: the Rust matcher is the shipped one
   require("lazy").load({ plugins = { "blink.cmp" } })
   vim.cmd.edit("t.py")

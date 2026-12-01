@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# sqlitedump DB [TABLE...]: SQL text of a sqlite file, like pg_dump.
+[ $# -gt 0 ] && [ -r "$1" ] || { echo "usage: sqlitedump DB [TABLE...]" >&2; exit 1; }
+exec sqlite3 -readonly "$1" ".dump ${*:2}"

@@ -43,6 +43,8 @@ async function run() {
 
   let d = await open("bad.py")
   check("basedpyright reports a type error", await until(60000, () => diag(d, "pyright").some((x) => /str|int|assign/i.test(x.message))), diag(d, "pyright").map((x) => x.message)[0])
+  const loud = diag(d, "pyright").filter((x) => x.severity <= vscode.DiagnosticSeverity.Warning).map((x) => String((x.code && x.code.value) || x.code)).filter((c) => /Missing|Unknown|Any|reportUnused|Unannotated|Implicit/.test(c))
+  check("basedpyright is on standard", !loud.length, loud.join(" "))
   check("ruff reports the unused import", await until(30000, () => diag(d, "ruff").length), diag(d, "ruff").map((x) => x.message)[0])
   check("python hover", /def greet|greet/.test((await until(20000, () => hover(d, 5, 10))) || ""))
   const defs = await until(20000, async () => { const r = await cmd("vscode.executeDefinitionProvider", d.uri, new vscode.Position(5, 10)); return r.length && r })
@@ -89,7 +91,8 @@ async function run() {
   await python.environments.refreshEnvironments()
   for (const v of ["3.12", "3.11", "3.13", "3.10"]) {
     const minor = +v.split(".")[1]
-    const pick = () => python.environments.known.find((e) => e.version && e.version.major === 3 && e.version.minor === minor)
+    // 3.12 is the base image's, with torch; ours is not offered.
+    const pick = () => python.environments.known.find((e) => e.version && e.version.major === 3 && e.version.minor === minor && (minor !== 12 || e.path.startsWith("/usr/bin/")))
     check(`VS Code finds Python ${v}`, await until(30000, pick), pick() ? pick().path : python.environments.known.map((e) => e.path).join(" "))
     if (!pick()) continue
     const nbUri = vscode.Uri.file(path.join(process.env.HOME, "w", `nb${v}.ipynb`))
@@ -101,6 +104,7 @@ async function run() {
     cmd("notebook.execute").then(undefined, () => {})
     const good = await until(90000, () => text().includes(`answer 42 on ${v}`))
     await sleep(6000) // gates/browser.py looks for the widget
+    if (v === "3.12") check("and it is the base's Python, with its torch", text().includes("/usr/bin/python3") && text().includes("2.7.0-standin"), text().slice(0, 200))
     check(`notebook runs on ${v}`, good, good ? `${Date.now() - t0} ms` : text())
   }
 

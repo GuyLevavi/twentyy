@@ -32,3 +32,6 @@
 	line-numbers-zero-style       = "#3b4261"
 [merge]
 	conflictstyle = diff3
+[credential]
+	helper = cache --timeout=28800
+	helper = passage

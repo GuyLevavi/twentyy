@@ -37,7 +37,7 @@ for s in fish nu xonsh bash; do
     typed "$s" "z inner"
     sleep 1
     typed "$s" "pwd"
-    if wait_for "$s" '^/data/guy/env/inner' 10; then ok "$s: zoxide jumped"; else bad "$s: zoxide jumped" "$(screen "$s")"; fi
+    if wait_for "$s" '^/data/guy/twentyy/env/inner' 10; then ok "$s: zoxide jumped"; else bad "$s: zoxide jumped" "$(screen "$s")"; fi
     tmux -L sh send-keys -t "$s" -l 'glab mr chec'; sleep 0.5; tmux -L sh send-keys -t "$s" Tab
     if wait_for "$s" 'checkout' 8; then ok "$s: carapace completes glab"; else bad "$s: carapace completes glab" "$(screen "$s")"; fi
     tmux -L sh send-keys -t "$s" C-c; sleep 0.5

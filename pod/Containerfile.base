@@ -1,0 +1,11 @@
+# A stand-in for the pytorch bases: Ubuntu 24.04, its own Python 3.12 at
+# /usr/bin with ipykernel 6.29.5 and a torch that is only a name. Built online,
+# once. /etc/passwd as inner reports it: an entry for uid 10001 whose home is
+# the image's, and not writable.
+FROM docker.io/library/ubuntu:24.04
+RUN mkdir -p /tmp/a/partial && apt-get -o APT::Sandbox::User=root update -q && \
+    DEBIAN_FRONTEND=noninteractive apt-get -o APT::Sandbox::User=root -o Dir::Cache::archives=/tmp/a install -yq --no-install-recommends python3 python3-pip ca-certificates && \
+    pip3 install -q --break-system-packages ipykernel==6.29.5 && \
+    d=$(python3 -c 'import site; print(site.getsitepackages()[0])') && mkdir -p $d/torch && \
+    printf '__version__ = "2.7.0-standin"\nclass cuda:\n    is_available = staticmethod(lambda: False)\n' > $d/torch/__init__.py && \
+    printf 'jensen:x:10001:0:workspace user:/home/jensen:/bin/bash\n' >> /etc/passwd && mkdir -p /home/jensen && chmod 755 /home/jensen && chmod 644 /etc/passwd /etc/group

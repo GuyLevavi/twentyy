@@ -59,7 +59,7 @@ let
     ms-toolsai.jupyter-renderers
     ms-toolsai.vscode-jupyter-cell-tags
     ms-toolsai.vscode-jupyter-slideshow
-    detachhead.basedpyright
+    (pkgs.callPackage ./basedpyright.nix { }).extension
     charliermarsh.ruff
     njpwerner.autodocstring
 

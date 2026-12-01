@@ -77,7 +77,8 @@ in
           name = baseNameOf w.url;
         };
       spec = exe: title: builtins.toJSON {
-        argv = [ exe "/opt/twentyy/current/share/jupyter/launch.py" "-f" "{connection_file}" ];
+        # env: jupyter_client swaps a bare "python3" for the Python it runs on.
+        argv = [ "/usr/bin/env" exe "/opt/twentyy/current/share/jupyter/launch.py" "-f" "{connection_file}" ];
         display_name = title;
         language = "python";
         metadata.debugger = true;
@@ -103,6 +104,23 @@ in
         cp ${./jupyter-launch.py} $out/launch.py
       ''
     );
+
+  # xonsh dies at startup when the uid has no passwd entry, as in a pod.
+  xonsh = pkgs.xonsh.override {
+    python3 = python3.override {
+      packageOverrides = _: super: {
+        xonsh = super.xonsh.overridePythonAttrs (old: {
+          doCheck = false;
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace xonsh/prompt/base.py --replace-fail \
+              'return pwd.getpwuid(os.getuid()).pw_name' \
+              'return next((e.pw_name for e in pwd.getpwall() if e.pw_uid == os.getuid()), os.environ.get("SESSION_USER", "?"))'
+          '';
+        });
+      };
+    };
+    extraPackages = ps: [ ps.xonsh-direnv or pkgs.xonsh.xontribs.xonsh-direnv ];
+  };
 
   # opencode npm-installs this next to its config when it starts; offline that
   # blocks the UI for a minute. Locked to opencode's own version.
@@ -225,6 +243,14 @@ in
     mkdir -p conf/themes $out
     cp ${pkgs.vimPlugins.tokyonight-nvim}/extras/sublime/tokyonight_night.tmTheme conf/themes/
     BAT_CONFIG_DIR=$PWD/conf BAT_CACHE_PATH=$out bat cache --build --source conf --target $out
+  '';
+
+  # psql and friends, without the server.
+  postgresClient = pkgs.runCommand "postgresql-client" { } ''
+    mkdir -p $out/bin
+    for b in psql pg_dump pg_dumpall pg_restore createdb dropdb pg_isready; do
+      cp ${pkgs.postgresql}/bin/$b $out/bin/
+    done
   '';
 
   # Full glibcLocales is 222 MB; these two are 3 MB.
