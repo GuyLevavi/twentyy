@@ -13,7 +13,7 @@ cd "$here"
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 want() { grep -F "  $1" PARTS.sha256 | grep "  $1\$" | cut -d' ' -f1; }
 # The transfer may turn line ends into CRLF; the lists must not care.
-if ! sha256sum -c --quiet SUMS >/dev/null 2>&1; then
+if ! sha256sum -c SUMS >/dev/null 2>&1; then
     echo "the lists themselves are damaged: resend SUMS PARTS PARTS.sha256 PLAIN reassemble.sh" >&2
     exit 1
 fi
