@@ -1,5 +1,7 @@
 {
   "workbench.colorTheme": "Tokyo Night",
+  "editor.fontFamily": "'JetBrainsMono Nerd Font', monospace",
+  "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font Mono', monospace",
   "workbench.startupEditor": "none",
   "workbench.enableExperiments": false,
   "security.workspace.trust.enabled": false,

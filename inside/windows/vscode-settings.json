@@ -1,0 +1,17 @@
+{
+  "update.mode": "none",
+  "extensions.autoUpdate": false,
+  "extensions.autoCheckUpdates": false,
+  "extensions.ignoreRecommendations": true,
+  "telemetry.telemetryLevel": "off",
+  "workbench.enableExperiments": false,
+  "workbench.startupEditor": "none",
+  "chat.disableAIFeatures": true,
+  "workbench.colorTheme": "Tokyo Night",
+  "editor.fontFamily": "'JetBrainsMono Nerd Font', Consolas, monospace",
+  "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font Mono', Consolas, monospace",
+  "remote.SSH.useExecServer": false,
+  "remote.SSH.localServerDownload": "off",
+  "json.schemaDownload.enable": false,
+  "git.autofetch": false
+}
