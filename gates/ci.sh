@@ -21,7 +21,7 @@ trap 'kill $S1 $S2 2>/dev/null' EXIT
 sleep 2
 R=127.0.0.1:8202
 # podman cannot push here (a file it may not read), so: the root as one layer.
-podman run --rm --pull=never --network=none localhost/twentyy-base:24.04 tar -c --one-file-system --ignore-failed-read --exclude=./home/ubuntu --exclude=./tmp/a -C / . 2>/dev/null > "$w/base.tar"
+podman run --rm --pull=never --network=none localhost/twentyy-base:24.04 tar -c --owner=0 --group=0 --one-file-system --ignore-failed-read --exclude=./home/ubuntu --exclude=./tmp/a -C / . 2>/dev/null > "$w/base.tar"
 "$C" append -f "$w/base.tar" -t $R/ns/base-pytorch:latest >/dev/null 2>&1
 "$C" mutate $R/ns/base-pytorch:latest -t $R/ns/base-pytorch:latest --entrypoint ./entrypoint.sh --env PATH=/opt/conda/bin:/usr/local/bin:/usr/bin:/bin --workdir /home/jensen >/dev/null
 "$C" tag $R/ns/base-pytorch:latest latest >/dev/null; "$C" copy $R/ns/base-pytorch:latest $R/ns/vscode-pytorch:latest 2>/dev/null
