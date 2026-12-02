@@ -1,0 +1,8 @@
+# Remote-WSL starts the server from a plain sh: no login, no .bashrc. It sources
+# this first. Keep it POSIX.
+[ -r ~/.config/twentyy/env ] && . ~/.config/twentyy/env
+case ":$PATH:" in
+    *:/opt/twentyy/current/bin:*) ;;
+    *) export PATH="$HOME/.local/bin:/opt/twentyy/repo/bin:/opt/twentyy/current/bin:$PATH:/opt/twentyy/current/pythons" ;;
+esac
+[ -d /tmp/twentyy-debugpy ] || mkdir -p -m 700 /tmp/twentyy-jupyter /tmp/twentyy-debugpy 2>/dev/null || true

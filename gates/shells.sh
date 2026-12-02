@@ -14,6 +14,7 @@ wait_for() { # pane pattern seconds
     return 1
 }
 typed() { tmux -L sh send-keys -t "$1" -l -- "$2"; sleep 0.3; tmux -L sh send-keys -t "$1" Enter; }
+if [ "$(env -u BASH_EXECS_FISH timeout 20 bash -ilc "echo ic-ok" </dev/null 2>/dev/null)" = ic-ok ]; then ok "bash -ilc runs its command"; else bad "bash -ilc runs its command"; fi
 tmux -L sh -f /dev/null new-session -d -x 150 -y 50 -s keep 'sleep 600'
 for s in fish nu xonsh bash; do
     twentyy shell "$s"

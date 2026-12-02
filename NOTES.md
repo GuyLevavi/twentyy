@@ -11,4 +11,6 @@ The first twentyy. A new WSL distro (Ubuntu 24.04) and new image tags, next to t
 - Inner, once: `local/ci.env` (from `ci/ci.env.example`), `local/ca-bundle.crt`,
   `local/opencode.json`, and the CI variables it names. Then `./publish.sh <folder>` and push.
 - Boxes: `twentyy update` installs the newest published release.
-- Not in it: the Windows setup, `twentyy gc`.
+- Windows: `windows-1.tar` beside this folder (named `release`), then `SETUP.ps1`. It needs a
+  restart once, admin for the WSL features, the Visual C++ runtime and the CA, and no network.
+- Not in it: `twentyy gc`.

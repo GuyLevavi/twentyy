@@ -43,6 +43,10 @@ let
         unzip -q $src
         mkdir -p $out/share/vscode/extensions
         mv extension $out/share/vscode/extensions/${publisher}.${name}
+        ${lib.optionalString (name == "debugpy") ''
+          # Where it leaves its endpoints; it fails to activate without.
+          ln -s /tmp/twentyy-debugpy $out/share/vscode/extensions/${publisher}.${name}/.noConfigDebugAdapterEndpoints
+        ''}
         ${lib.optionalString (name == "jupyter") ''
           # It copies widget scripts into its own directory, and only webview
           # resources from there load. inside/libexec/link makes the target.

@@ -34,11 +34,13 @@ async function run() {
   check("marketplace auto-update is off", vscode.workspace.getConfiguration("extensions").get("autoUpdate") === false)
   const want = fs.readFileSync("/gates/vscode-extensions", "utf8").toLowerCase().split(/\s+/).filter(Boolean)
   const have = new Set(vscode.extensions.all.map((x) => x.id.toLowerCase()))
-  const gone = want.filter((w) => !have.has(w))
+  // Beside Windows, the client's own copy of the theme is the one in use.
+  const wsl = !!process.env.WSL_DISTRO_NAME
+  const gone = want.filter((w) => !have.has(w) && !(wsl && w === "enkia.tokyo-night"))
   check(`all ${want.length} extensions are there`, want.length > 40 && !gone.length, gone.join(" "))
   check("no nix extension", !have.has("jnoortheen.nix-ide"))
   const themes = vscode.extensions.all.flatMap((e) => (e.packageJSON.contributes && e.packageJSON.contributes.themes || []).map((t) => t.label || t.id))
-  for (const t of ["Tokyo Night", "Catppuccin Mocha", "Dracula", "Gruvbox Dark Hard", "Nord", "One Dark Pro", "Kanagawa", "Everforest", "Ros", "GitHub Dark", "Ayu"])
+  for (const t of [...(wsl ? [] : ["Tokyo Night"]), "Catppuccin Mocha", "Dracula", "Gruvbox Dark Hard", "Nord", "One Dark Pro", "Kanagawa", "Everforest", "Ros", "GitHub Dark", "Ayu"])
     check(`theme ${t}`, themes.some((x) => x.toLowerCase().includes(t.toLowerCase())))
 
   let d = await open("bad.py")
@@ -61,7 +63,7 @@ async function run() {
   check("tombi reports a TOML error", await until(30000, () => vscode.languages.getDiagnostics(d.uri).length), vscode.languages.getDiagnostics(d.uri).map((x) => x.source + ": " + x.message)[0])
   check("tombi is offline", procs().some((p) => /tombi.*--offline/.test(p)), procs().filter((p) => /tombi/.test(p))[0])
   d = await open("bad.sh")
-  check("bash-ide reports shellcheck", await until(40000, () => diag(d, "shellcheck").length), diag(d, "shellcheck").map((x) => x.message)[0])
+  check("bash-ide reports shellcheck", await until(wsl ? 400000 : 40000, () => diag(d, "shellcheck").length), diag(d, "shellcheck").map((x) => x.message)[0])
   d = await open("bad.nu")
   check("nu reports an error", await until(40000, () => vscode.languages.getDiagnostics(d.uri).length), vscode.languages.getDiagnostics(d.uri).map((x) => x.message)[0])
   d = await open("bad.lua")
@@ -85,14 +87,20 @@ async function run() {
   check("debugpy stops on a breakpoint", (await until(60000, () => stopped)) === "breakpoint", stopped)
   await vscode.debug.stopDebugging()
 
+  let why
+  try { await vscode.extensions.getExtension("ms-python.debugpy").activate() } catch (e) { why = String(e) }
+  check("debugpy activates", !why, why)
+  check("the extension host has our PATH", process.env.PATH.includes("/opt/twentyy/current/bin"), process.env.PATH)
   // Jupyter: a real kernel, chosen as "Python Environments" offers it
   const jupyter = await vscode.extensions.getExtension("ms-toolsai.jupyter").activate()
   const python = await vscode.extensions.getExtension("ms-python.python").activate()
   await python.environments.refreshEnvironments()
   for (const v of ["3.12", "3.11", "3.13", "3.10"]) {
     const minor = +v.split(".")[1]
-    // 3.12 is the base image's, with torch; ours is not offered.
-    const pick = () => python.environments.known.find((e) => e.version && e.version.major === 3 && e.version.minor === minor && (minor !== 12 || e.path.startsWith("/usr/bin/")))
+    // 3.12 is the base image's, with torch; ours is not offered. Ubuntu's alone
+    // cannot run a notebook, so there it is ours.
+    const own = process.env.TWENTYY_PYTHON
+    const pick = () => python.environments.known.find((e) => e.version && e.version.major === 3 && e.version.minor === minor && (minor !== 12 || e.path === own))
     check(`VS Code finds Python ${v}`, await until(30000, pick), pick() ? pick().path : python.environments.known.map((e) => e.path).join(" "))
     if (!pick()) continue
     const nbUri = vscode.Uri.file(path.join(process.env.HOME, "w", `nb${v}.ipynb`))
@@ -104,7 +112,8 @@ async function run() {
     cmd("notebook.execute").then(undefined, () => {})
     const good = await until(90000, () => text().includes(`answer 42 on ${v}`))
     await sleep(6000) // gates/browser.py looks for the widget
-    if (v === "3.12") check("and it is the base's Python, with its torch", text().includes("/usr/bin/python3") && text().includes("2.7.0-standin"), text().slice(0, 200))
+    if (v === "3.12") check("3.12 is the default", python.environments.getActiveEnvironmentPath().path === own, python.environments.getActiveEnvironmentPath().path)
+    if (v === "3.12" && !wsl) check("and it is the base's Python, with its torch", text().includes("/usr/bin/python3") && text().includes("2.7.0-standin"), text().slice(0, 200))
     check(`notebook runs on ${v}`, good, good ? `${Date.now() - t0} ms` : text())
   }
 

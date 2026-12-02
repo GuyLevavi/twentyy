@@ -167,16 +167,19 @@ and names which one fails.
 The rootfs is the **official WSL image**, carried once, not a Docker image: it already
 has systemd, sudo, ca-certificates and `wsl.conf` set up.
 
-- Ubuntu 24.04: `ubuntu-24.04-wsl-amd64.wsl` from cloud-images.ubuntu.com
+- Ubuntu 24.04: `ubuntu-24.04.5-wsl-amd64.wsl` from releases.ubuntu.com, in the Windows kit
 
 `wsl --import twentyy C:\wsl\twentyy <file> --version 2` works next to the existing `twentyx`
-distro, elevated as the account that will own it. Ubuntu is settled: inner's Artifactory has no
+distro. Inner needed elevation for it; a fresh Windows 11 with WSL 2.9.12 did not. Found on that VM:
+WezTerm needs the Visual C++ runtime; Remote-WSL starts its server with a bare PATH
+(`~/.vscode-server/server-env-setup` fixes it); Ubuntu's Python has no pip or ipykernel, so
+VS Code starts with ours there (`TWENTYY_PYTHON`). Ubuntu is settled: inner's Artifactory has no
 RPM repositories.
 
 Then `SETUP.ps1` runs `first-boot.sh` in the distro as root. That script creates the user,
-writes `wsl.conf` (`[boot] systemd=true`, `[user] default=<you>`), installs the CA
-(section 6), installs the one-off packages (section 8), then runs `twentyy update`
-and `twentyy link`.
+writes `wsl.conf` (`[boot] systemd=true`, `[user] default=<you>`) and installs the CA
+(section 6). Then it installs the release (`install.sh`), clones the inner repo and runs
+`twentyy link`. The one-off packages (section 8) are not in it yet.
 
 ## 8. One-off apt bundle
 
