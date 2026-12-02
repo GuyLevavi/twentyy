@@ -111,6 +111,13 @@ with pkgs;
   sqlite
   local.postgresClient
   local.sqlit
+  rainfrog # vim keys: PostgreSQL, MySQL, SQLite
+  vi-mongo # vim keys: MongoDB
+  mongosh
+  # Without Avro: libserdes does not build in this nixpkgs.
+  (kcat.overrideAttrs (o: { buildInputs = [ zlib rdkafka yajl ]; }))
+  kafkactl
+  posting # HTTP and GraphQL requests, in a TUI
   jless
   ffmpeg-headless
 

@@ -81,6 +81,16 @@ let
     mikestead.dotenv
     editorconfig.editorconfig
 
+    # databases and services. SQLTools' SQLite driver is not here: it npm-installs
+    # sqlite3 on first use. sqlite-viewer, sqlit and rainfrog cover SQLite.
+    (market "mtxr" "sqltools" "0.28.6" "sha256-SpVFH+Qf9tpnNm4J5z3fOhWzzYP0LknDNm88JHMxkIU=" false)
+    (market "mtxr" "sqltools-driver-pg" "0.5.8" "sha256-Gjt8Y+ibr431kbDo84IITacd3OMLB+RMoqrObz7UPwY=" false)
+    # 1.16.0: the newest that runs on VS Code 1.115.
+    (market "mongodb" "mongodb-vscode" "1.16.0" "sha256-cnKYDrExL3yDJkEofWPglzMa50KDMgKQxsM5zK1RaBs=" false)
+    graphql.vscode-graphql
+    graphql.vscode-graphql-syntax
+    (market "jeppeandersen" "vscode-kafka" "0.31.0" "sha256-9G2UwQAM9Z6IyqTMpz9zaHA8e/uYAI1+NaTVJX1AuiI=" true)
+
     # git, environment
     mhutchie.git-graph
     mkhl.direnv

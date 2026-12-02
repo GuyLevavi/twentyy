@@ -73,6 +73,11 @@ async function run() {
   d = await open("bad.json")
   check("json reports an error", await until(30000, () => vscode.languages.getDiagnostics(d.uri).length))
 
+  for (const id of ["mtxr.sqltools", "mtxr.sqltools-driver-pg", "mongodb.mongodb-vscode", "graphql.vscode-graphql", "jeppeandersen.vscode-kafka"]) {
+    const x = vscode.extensions.getExtension(id)
+    let why = ""
+    check(`${id} activates`, x && (await until(60000, async () => { try { await x.activate() } catch (e) { why = String(e) } return x.isActive })), why)
+  }
   const gl = vscode.extensions.getExtension("gitlab.gitlab-workflow")
   check("GitLab Workflow activates", gl && (await until(40000, async () => { await gl.activate(); return gl.isActive })))
   check("GitLab Workflow has its commands", (await vscode.commands.getCommands(true)).filter((c) => /^gl\./.test(c)).length > 20)
