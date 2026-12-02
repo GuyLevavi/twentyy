@@ -108,6 +108,20 @@ if [ -r "$REPO/local/opencode.json" ] && { [ -L "$p" ] || [ ! -e "$p" ]; }; then
     ln -sfn "$REPO/local/opencode.json" "$p"
 fi
 
+# The team's extensions (vsix/ in this repo), into both VS Code servers. Again only
+# when the file changed.
+seen="$STATE/vsix"
+touch "$seen"
+for v in "${TWENTYY_VSIX_DIR:-$REPO/vsix}"/*.vsix; do
+    [ -f "$v" ] || continue
+    sum="$(sha256sum "$v" | cut -d' ' -f1)"
+    ! grep -qx "$sum" "$seen" || continue
+    okv=1
+    "$CUR/bin/code-server" --install-extension "$v" --force >/dev/null 2>&1 || okv=0
+    VSCODE_AGENT_FOLDER="$HOME/.vscode-server" "$vs/bin/code-server" --install-extension "$v" --force >/dev/null 2>&1 || okv=0
+    if [ $okv = 1 ]; then echo "$sum" >> "$seen"; echo "extension: ${v##*/}"; else echo "could not install ${v##*/}" >&2; fi
+done
+
 # nvims starting together race to make these, and the losers fail.
 mkdir -p "$HOME"/.local/share/nvim/lazy "$HOME"/.local/state/nvim/{swap,shada,undo,view,backup,lazy} \
     "${XDG_CACHE_HOME:-$HOME/.cache}/nvim"

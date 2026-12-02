@@ -13,4 +13,7 @@ The first twentyy. A new WSL distro (Ubuntu 24.04) and new image tags, next to t
 - Boxes: `twentyy update` installs the newest published release.
 - Windows: `windows-1.tar` beside this folder (named `release`), then `SETUP.ps1`. It needs a
   restart once, admin for the WSL features, the Visual C++ runtime and the CA, and no network.
+- Databases: SQLTools (PostgreSQL), MongoDB, GraphQL and Kafka in VS Code; rainfrog, vi-mongo,
+  mongosh, kcat (no Avro), kafkactl and posting in the terminal. A `.vsix` in the inner repo's
+  `vsix/` reaches everyone at their next `twentyy link`.
 - Not in it: `twentyy gc`.
