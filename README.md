@@ -58,7 +58,9 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 
 ## Releasing
 
-`./windows-kit.sh` writes the Windows side, only when an installer pin changes.
+`./windows-kit.sh` writes the Windows side, only when an installer pin changes (raise
+`inside/windows/KIT`). Inside, `./publish.sh` takes it like a release; then anyone clones the
+inner repo on Windows and runs `setup.cmd`.
 
 Raise `VERSION`, add its section to `NOTES.md`, commit, then `./release.sh`. It builds, runs every
 gate and writes `dist/<ver>/` and `dist/<ver>-b64/`. Carry the second one. Inside, `sh
