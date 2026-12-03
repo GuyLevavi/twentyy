@@ -91,4 +91,4 @@ else
 fi
 say "current is $v"
 relink
-[ -x "$(dirname "${BASH_SOURCE[0]}")/link" ] || say "next: git clone -b inner-main inside.bundle ~/twentyy, then ~/twentyy/bin/twentyy link"
+[ -x "$(dirname "${BASH_SOURCE[0]}")/link" ] || say "next: git clone -b main inside.bundle ~/twentyy, then ~/twentyy/bin/twentyy link"

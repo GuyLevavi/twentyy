@@ -26,7 +26,7 @@ podman run --rm --pull=never --network=none localhost/twentyy-base:24.04 tar -c 
 "$C" mutate $R/ns/base-pytorch:latest -t $R/ns/base-pytorch:latest --entrypoint ./entrypoint.sh --env PATH=/opt/conda/bin:/usr/local/bin:/usr/bin:/bin --workdir /home/jensen >/dev/null
 "$C" tag $R/ns/base-pytorch:latest latest >/dev/null; "$C" copy $R/ns/base-pytorch:latest $R/ns/vscode-pytorch:latest 2>/dev/null
 # the inner repo, as a clone of the bundle with a local/ of its own
-git clone -q -b inner-main "$d/inside.bundle" "$w/repo" 2>/dev/null
+git clone -q -b main "$d/inside.bundle" "$w/repo" 2>/dev/null
 mkdir -p "$w/repo/local"
 cat > "$w/repo/local/ci.env" <<X
 GITLAB_API=http://127.0.0.1:8201/api/v4
