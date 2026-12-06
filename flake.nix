@@ -1,11 +1,16 @@
 {
   description = "twentyy: one complete offline toolchain tar for RunAI pods and WSL";
 
-  # The only input. `nix flake update` runs on the connected machine only.
+  # `nix flake update` runs on the connected machine only.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  # Not in nixpkgs.
+  inputs.workmux = {
+    url = "github:raine/workmux";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
   outputs =
-    { self, nixpkgs }:
+    { self, nixpkgs, workmux }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs {
@@ -14,7 +19,7 @@
       };
       version = builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile ./VERSION);
       nvim = pkgs.callPackage ./nix/nvim.nix { };
-      packages = import ./nix/packages.nix { inherit pkgs; };
+      packages = import ./nix/packages.nix { inherit pkgs; } ++ [ workmux.packages.${system}.default ];
       local = pkgs.callPackage ./nix/local.nix { };
       vscode = pkgs.callPackage ./nix/vscode.nix { };
     in
@@ -42,7 +47,10 @@
         vscode-server = vscode.server;
         windows-kit = pkgs.callPackage ./nix/windows.nix { inherit vscode; };
         # opt/twentyy/releases/<ver> as a store path.
-        release = pkgs.callPackage ./nix/release.nix { inherit packages nvim version; };
+        release = pkgs.callPackage ./nix/release.nix {
+          inherit packages nvim version;
+          workmuxSrc = workmux;
+        };
         tarball = pkgs.callPackage ./nix/tarball.nix {
           inherit version;
           inherit (self.packages.${system}) release;

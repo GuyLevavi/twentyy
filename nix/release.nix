@@ -9,6 +9,7 @@
   packages,
   nvim,
   version,
+  workmuxSrc,
 }:
 let
   local = pkgs.callPackage ./local.nix { };
@@ -35,6 +36,9 @@ runCommand "twentyy-release-${version}" { passthru = { inherit env; }; } ''
   ln -s ${local.opencodePlugin}/node_modules $out/share/opencode/node_modules
   cp ${./opencode-plugin/package.json} $out/share/opencode/package.json
   cp ${./opencode-plugin/package-lock.json} $out/share/opencode/package-lock.json
+  # The same revision as the workmux binary.
+  mkdir $out/share/opencode/plugins
+  cp ${workmuxSrc}/resources/opencode/plugins/workmux-status.ts $out/share/opencode/plugins/
   ln -s ${local.pythons}/bin $out/pythons
   ln -s ${pkgs.bash-preexec}/share/bash $out/share/bash-preexec
   # Copied, not linked: the tar makes these group-writable, and VS Code copies

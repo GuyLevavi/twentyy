@@ -21,7 +21,7 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 
 | | |
 |---|---|
-| `flake.nix`, `nix/` | the build. One input: nixpkgs |
+| `flake.nix`, `nix/` | the build. Inputs: nixpkgs, and workmux (not in nixpkgs) |
 | `nix/packages.nix` | the one package list |
 | `nix/nvim.nix`, `nix/vscode.nix` | plugins and parsers; VS Code and its extensions |
 | `nix/tarball.nix` | the tar: `/nix/store` closure + `/opt/twentyy/releases/<ver>` + `current` |

@@ -91,6 +91,12 @@ for f in node_modules package.json package-lock.json; do
         ln -sfn "$CUR/share/opencode/$f" "$HOME/.config/opencode/$f"
     fi
 done
+# workmux's status plugin comes with the release, as the binary does.
+w="$HOME/.config/opencode/plugins/workmux-status.ts"
+if [ -r "$CUR/share/opencode/plugins/workmux-status.ts" ] && { [ -L "$w" ] || [ ! -e "$w" ]; }; then
+    mkdir -p "$(dirname "$w")"
+    ln -sfn "$CUR/share/opencode/plugins/workmux-status.ts" "$w"
+fi
 
 # code-server's user settings: application-scoped ones are ignored in Machine.
 # A real file, because code-server writes it.
