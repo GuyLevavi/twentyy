@@ -67,6 +67,19 @@ request. Pods get it with the next image.
 Your git name and email go in `~/.gitconfig`:
 `git config --global user.name "…"` and `git config --global user.email "…"`.
 
+## Pushing to GitLab
+
+git never asks for a password in the terminal. On WSL it uses the login your Windows clone
+already made (Git for Windows' credential manager). Anywhere else, and in pods, store a
+GitLab token once (scopes `read_repository`, `write_repository`):
+
+```sh
+twentyy passage-init                 # once: your password store
+passage insert git/<gitlab host>     # paste the token
+```
+
+git asks for the store's passphrase once per 8 hours.
+
 ## When something breaks
 
 1. `twentyy doctor`
