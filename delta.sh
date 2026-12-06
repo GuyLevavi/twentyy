@@ -14,7 +14,8 @@ src="dist/$new" out="dist/$new-from-$old"
 [ ! -e "$out" ] || { echo "delta.sh: $out exists" >&2; exit 1; }
 mkdir -p "$out.tmp"
 for f in "$src"/*; do [ "$(basename "$f")" = "twentyy-$new.tar.gz" ] || cp -L "$f" "$out.tmp/"; done
-python3 delta.py make "dist/$old/twentyy-$old.tar.gz" "$src/twentyy-$new.tar.gz" "$out.tmp/twentyy-$new.delta"
+py=python3; command -v python3 >/dev/null || py="nix run nixpkgs#python3 --"
+$py delta.py make "dist/$old/twentyy-$old.tar.gz" "$src/twentyy-$new.tar.gz" "$out.tmp/twentyy-$new.delta"
 cp delta.py "$out.tmp/"
 cat > "$out.tmp/apply.sh" <<A
 #!/bin/sh
