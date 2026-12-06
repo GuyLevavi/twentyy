@@ -5,12 +5,22 @@
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   # Not in nixpkgs.
   inputs.workmux = {
-    url = "github:raine/workmux";
+    url = "git+https://github.com/raine/workmux?shallow=1";
     inputs.nixpkgs.follows = "nixpkgs";
+  };
+  # opencode's agent skills, as twentyx had them.
+  inputs.matt-skills = {
+    url = "git+https://github.com/mattpocock/skills?shallow=1";
+    flake = false;
   };
 
   outputs =
-    { self, nixpkgs, workmux }:
+    {
+      self,
+      nixpkgs,
+      workmux,
+      matt-skills,
+    }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs {
@@ -50,6 +60,7 @@
         release = pkgs.callPackage ./nix/release.nix {
           inherit packages nvim version;
           workmuxSrc = workmux;
+          skillsSrc = matt-skills;
         };
         tarball = pkgs.callPackage ./nix/tarball.nix {
           inherit version;

@@ -91,7 +91,16 @@ for f in node_modules package.json package-lock.json; do
         ln -sfn "$CUR/share/opencode/$f" "$HOME/.config/opencode/$f"
     fi
 done
-# workmux's status plugin comes with the release, as the binary does.
+# Skills and workmux's status plugin come with the release, one link each, so
+# a skill of yours can sit beside them.
+for s in "$CUR"/share/opencode/skills/*/; do
+    [ -d "$s" ] || continue
+    d="$HOME/.config/opencode/skills/$(basename "$s")"
+    if [ -L "$d" ] || [ ! -e "$d" ]; then
+        mkdir -p "$(dirname "$d")"
+        ln -sfn "${s%/}" "$d"
+    fi
+done
 w="$HOME/.config/opencode/plugins/workmux-status.ts"
 if [ -r "$CUR/share/opencode/plugins/workmux-status.ts" ] && { [ -L "$w" ] || [ ! -e "$w" ]; }; then
     mkdir -p "$(dirname "$w")"

@@ -10,9 +10,17 @@
   nvim,
   version,
   workmuxSrc,
+  skillsSrc,
 }:
 let
   local = pkgs.callPackage ./local.nix { };
+  # skills/<category>/<name>; these categories are Claude and git-hook machinery
+  # opencode cannot run.
+  reject = [ "deprecated" "in-progress" "misc" ];
+  dirsIn = p: builtins.attrNames (lib.filterAttrs (_: t: t == "directory") (builtins.readDir p));
+  skills = lib.concatMap (c: map (n: "${skillsSrc}/skills/${c}/${n}") (dirsIn "${skillsSrc}/skills/${c}")) (
+    builtins.filter (c: !(builtins.elem c reject)) (dirsIn "${skillsSrc}/skills")
+  );
   vscode = pkgs.callPackage ./vscode.nix { };
   env = buildEnv {
     name = "twentyy-env";
@@ -39,6 +47,9 @@ runCommand "twentyy-release-${version}" { passthru = { inherit env; }; } ''
   # The same revision as the workmux binary.
   mkdir $out/share/opencode/plugins
   cp ${workmuxSrc}/resources/opencode/plugins/workmux-status.ts $out/share/opencode/plugins/
+  mkdir $out/share/opencode/skills
+  ${lib.concatMapStrings (s: "cp -r ${s} $out/share/opencode/skills/
+") skills}
   ln -s ${local.pythons}/bin $out/pythons
   ln -s ${pkgs.bash-preexec}/share/bash $out/share/bash-preexec
   # Copied, not linked: the tar makes these group-writable, and VS Code copies
