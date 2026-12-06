@@ -66,3 +66,7 @@ Raise `VERSION`, add its section to `NOTES.md`, commit, then `./release.sh`. It 
 gate and writes `dist/<ver>/` and `dist/<ver>-b64/`. Carry the second one. Inside, `sh
 reassemble.sh` rebuilds it, or prints one line such as `RESEND 3 17-19`; outside, `./split.sh
 --only "3 17-19" dist/<ver> OUT` makes just those parts again.
+
+When inner already has the last release, `./delta.sh <old> <ver>` writes `dist/<ver>-from-<old>-b64/`:
+only the store paths that changed cross. Inside, after reassemble.sh, `sh release/apply.sh <old
+release folder>` rebuilds the tar (its sha256 checked) and leaves an ordinary release folder.
