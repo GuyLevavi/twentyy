@@ -8,7 +8,8 @@ set -euo pipefail
 R=/opt/twentyy
 say() { printf '\033[36m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
-root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
+# sudo relays its stdin through a pty; from wsl.exe that can outlive the command.
+root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@" </dev/null; fi; }
 relink() {
     local repo
     repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
@@ -82,9 +83,10 @@ if whole "$v" && [ "$(readlink "$R/current")" = "releases/$v" ]; then
 else
     need=$(($(stat -c %s "$tar") * 4 / 1024)) free="$(df -Pk / | awk 'NR == 2 { print $4 }')"
     [ "$free" -gt "$need" ] || die "needs about $((need / 1048576)) GB free on /, there are $((free / 1048576))"
-    say "unpacking $v"
+    say "unpacking $v: several minutes, a line per GB"
     # Everything first, `current` only once all of it is there.
-    root tar -xzf "$tar" -C / --exclude=opt/twentyy/current
+    root tar -xzf "$tar" -C / --exclude=opt/twentyy/current --checkpoint=100000 --checkpoint-action=echo='%T'
+    say "checking what was unpacked"
     whole "$v" || die "unpacking $v left something out; current was not changed"
     root ln -sfn "releases/$v" "$R/current"
     root touch "$R/releases/$v"
