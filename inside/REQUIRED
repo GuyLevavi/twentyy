@@ -10,5 +10,5 @@ markdown-oxide debugpy-adapter stylua shellcheck shfmt
 opencode ocr bwrap passage age git-credential-passage
 sqlite3 sqlitedump sqlit psql pg_dump pg_dumpall pg_restore createdb dropdb pg_isready jless ffmpeg ffprobe
 python3.10 python3.11 python3.12 python3.13 uv make node npm
-glab oc code-server
+glab oc kubectl k9s kubectx kubens stern helm skopeo dive code-server
 rsync zstd unzip 7z pv

@@ -124,6 +124,14 @@ with pkgs;
   # cluster
   glab
   openshift
+  # the cluster, as twentyx had it
+  kubectl
+  k9s
+  kubectx
+  stern
+  kubernetes-helm
+  skopeo
+  dive
   (callPackage ./vscode.nix { }).codeServer
 
   # archives

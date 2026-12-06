@@ -2,7 +2,8 @@
 
 ## 0.1.1
 
-- workmux, with its opencode status plugin, and the opencode skills twentyx had.
+- workmux, with its opencode status plugin, the opencode skills, and the cluster tools
+  (kubectl, k9s, kubectx, stern, helm, skopeo, dive): all things twentyx had.
 - Windows: clone the inner repo and run `setup.cmd`; the kit and the release come from the
   package registry. Inner's branch is `main`.
 - Colours come from the terminal's Tokyo Night; only delta's diff backgrounds are ours.
