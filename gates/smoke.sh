@@ -118,15 +118,18 @@ t "bat's default theme" test "$BAT_THEME" = tokyonight_night
 has "delta" tokyonight_night delta --list-syntax-themes
 t "delta config parses" bash -c 'printf -- "--- a\n+++ b\n@@ -1 +1 @@\n-x\n+y\n" | delta > /dev/null'
 has "btop (blue title, #c0caf5 text)" '38;2;(207;201;194|169;177;214|192;202;245|122;162;247|125;207;255)' tui btop 4
-has "fzf" '(48;2;22;22;30|38;2;192;202;245)' tui 'ls / | fzf'
-has "lazygit (orange active border)" '38;2;255;158;100' tui 'sh -c "git init -q lgt; cd lgt; lazygit"' 4
-has "yazi" '38;2;(169;177;214|122;162;247|125;207;255|192;202;245)' tui yazi 3
+# These have no colours of ours: the terminal's 16 decide.
+ansi='\[([0-9;]*;)?(3|9)[0-7](;[0-9;]*)?m'
+has "fzf (terminal colours)" "$ansi" tui 'ls / | fzf'
+has "lazygit (terminal colours)" "$ansi" tui 'sh -c "git init -q lgt; cd lgt; lazygit"' 4
+has "yazi (terminal colours)" "$ansi" tui yazi 3
 has "lazygit draws its diff with delta" '(48;2;(74;39;47|36;62;74|113;49;55|44;90;102))' tui 'sh -c "mkdir -p lgd; cd lgd; git init -q .; git config user.email a@b; git config user.name x; echo one > f; git add f; git commit -qm x; echo two > f; lazygit"' 5
 has "sqlit (tokyo-night)" '38;2;192;202;245' tui 'sqlit' 8
 has "opencode (tokyonight)" '(26;27;38|130;170;255|192;153;255)' tui 'opencode' 12
-has "fish commands are cyan" '7dcfff' fish -ic 'echo $fish_color_command'
+o="$(fish -ic 'for v in (set -n | string match -r "^fish_(pager_)?color"); echo $v $$v; end' 2>&1)"
+t "fish has no colours of ours" bash -c '! grep -E "\b[0-9a-fA-F]{6}\b" <<<"$1"' _ "$o"
 has "glow" '38;2;|38;5;' bash -c 'echo "# t" > t.md; CLICOLOR_FORCE=1 glow -s tokyo-night t.md'
-has "tmux status bar" '1a1b26' bash -c 'tmux -L ts -f ~/.config/tmux/tmux.conf new-session -d; tmux -L ts show -gv status-style; tmux -L ts kill-server'
+has "tmux status bar" 'bg=default' bash -c 'tmux -L ts -f ~/.config/tmux/tmux.conf new-session -d; tmux -L ts show -gv status-style; tmux -L ts kill-server'
 t "no Nix in nvim or VS Code" bash -c '! ls -d '$CUR'/share/nvim/site/{parser/nix.so,queries/nix} 2>/dev/null && ! grep -rqE "nixd|nixfmt|statix|nil_ls|lang.nix|nix-ide" '$REPO'/dotfiles'
 t "no zed anywhere" bash -c '! grep -rniwq zed '$REPO' && ! ls ~/.zed_server 2>/dev/null'
 

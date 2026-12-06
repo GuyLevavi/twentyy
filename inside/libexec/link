@@ -2,7 +2,7 @@
 # Link dotfiles/ into $HOME. A symlink is ours, a real file is yours:
 #   missing or a symlink   -> linked
 #   a real file            -> left alone, listed
-#   a link we made whose dotfile is gone -> listed, not deleted (yet)
+#   a link we made whose dotfile is gone -> removed
 set -euo pipefail
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 CUR=/opt/twentyy/current
@@ -40,8 +40,13 @@ done < <(cd "$REPO/dotfiles" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
 if [ -f "$STATE/links" ]; then
     while IFS= read -r rel; do
         if [ -L "$HOME/$rel" ] && [ ! -e "$HOME/$rel" ]; then
-            printf 'dangling, delete it: ~/%s\n' "$rel"
-            printf '%s\n' "$rel" >> "$new"
+            if [ "$(readlink "$HOME/$rel")" = "$REPO/dotfiles/$rel" ]; then
+                rm "$HOME/$rel"
+                printf 'gone from the repo, unlinked: ~/%s\n' "$rel"
+            else
+                printf 'dangling, delete it: ~/%s\n' "$rel"
+                printf '%s\n' "$rel" >> "$new"
+            fi
         fi
     done < "$STATE/links"
 fi
