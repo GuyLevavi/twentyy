@@ -72,6 +72,12 @@ node --version
 make --version
 sqlite3 --version
 psql --version
+rainfrog --version
+vi-mongo --version
+mongosh --version
+kcat -V
+kafkactl version
+posting --help
 pg_dump --version
 sqlit --version
 ffmpeg -version
@@ -125,6 +131,9 @@ has "lazygit (terminal colours)" "$ansi" tui 'sh -c "git init -q lgt; cd lgt; la
 has "yazi (terminal colours)" "$ansi" tui yazi 3
 has "lazygit draws its diff with delta" '(48;2;(74;39;47|36;62;74|113;49;55|44;90;102))' tui 'sh -c "mkdir -p lgd; cd lgd; git init -q .; git config user.email a@b; git config user.name x; echo one > f; git add f; git commit -qm x; echo two > f; lazygit"' 5
 has "sqlit (tokyo-night)" '38;2;192;202;245' tui 'sqlit' 8
+has "rainfrog shows a SQLite table" 'rf_t' tui 'sh -c "sqlite3 rf.db \"create table rf_t(a)\"; rainfrog --url sqlite://rf.db"' 5
+has "posting (tokyo-night)" '38;2;(192;202;245|122;162;247|26;27;38)' tui posting 6
+has "vi-mongo starts" '[Cc]onnection|[Cc]onnect' tui vi-mongo 4
 has "opencode (tokyonight)" '(26;27;38|130;170;255|192;153;255)' tui 'opencode' 12
 o="$(fish -ic 'for v in (set -n | string match -r "^fish_(pager_)?color"); echo $v $$v; end' 2>&1)"
 t "fish has no colours of ours" bash -c '! grep -E "\b[0-9a-fA-F]{6}\b" <<<"$1"' _ "$o"
@@ -142,6 +151,18 @@ tmux_osc() {
 }
 has "yank inside tmux reaches the outer terminal" "52;[a-z]*;$B64" tmux_osc
 has "fish_clipboard_copy is ours" yank fish -c 'functions fish_clipboard_copy'
+
+echo "── team extensions (vsix/)"
+mkdir -p vx && python3.12 - <<'P'
+import zipfile
+with zipfile.ZipFile("vx/twentyy.teamext-0.0.1.vsix", "w") as z:
+    z.writestr("extension/package.json", '{"name":"teamext","publisher":"twentyy","version":"0.0.1","engines":{"vscode":"^1.80.0"}}')
+    z.writestr("extension.vsixmanifest", '<?xml version="1.0"?><PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011"><Metadata><Identity Language="en-US" Id="teamext" Version="0.0.1" Publisher="twentyy"/><DisplayName>t</DisplayName><Description>t</Description><Categories>Other</Categories></Metadata><Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation><Dependencies/><Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/></Assets></PackageManifest>')
+P
+has "link installs the team's extensions" 'extension: twentyy.teamext' env TWENTYY_VSIX_DIR="$HOME/vx" twentyy link
+t "into code-server" bash -c 'ls -d ~/.local/share/code-server/extensions/twentyy.teamext-0.0.1'
+t "and into VS Code's server" bash -c 'ls -d ~/.vscode-server/extensions/twentyy.teamext-0.0.1'
+has "and only once" '^0$' bash -c 'TWENTYY_VSIX_DIR=$HOME/vx twentyy link | grep -c extension:'
 
 echo "── sqlit"
 sqlite3 t.db 'create table t(a); insert into t values (42);'
