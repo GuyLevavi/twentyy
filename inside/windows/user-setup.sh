@@ -26,5 +26,7 @@ else
     # From the package registry; it links at the end.
     ~/twentyy/libexec/update "$v"
 fi
+# podman and the rest that has to be native (WSL only, from the registry).
+~/twentyy/libexec/debs || echo "twentyy debs failed: podman is missing; run it again later" >&2
 # A login shell must find the tools: that is what a terminal starts.
 bash -lc 'nvim --version' </dev/null | head -n 1

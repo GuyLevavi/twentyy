@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# The native packages in debs.list (podman and its setuid helpers), from the
+# package registry, as a local apt repository. WSL only. Safe to run again.
+#   twentyy debs
+set -euo pipefail
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+say() { printf '\033[36m==>\033[0m %s\n' "$*"; }
+die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@" </dev/null; fi; }
+[ -r /etc/os-release ] && . /etc/os-release && [ "${VERSION_CODENAME:-}" = noble ] || die "debs are cut for Ubuntu 24.04 (noble)"
+want="$(grep -v '^#' "$REPO/debs.list" | xargs)"
+missing=
+for p in $want; do dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"; done
+[ -n "$missing" ] || { say "installed: $want"; exit 0; }
+n="$(cat "$REPO/DEBS")" d="/var/cache/twentyy-debs/$n"
+if [ ! -f "$d/Packages" ]; then
+    [ -r "$REPO/local/ci.env" ] || die "no $REPO/local/ci.env"
+    while IFS='=' read -r k v; do [[ "$k" =~ ^[A-Z_]+$ ]] && printf -v "$k" '%s' "$v"; done < "$REPO/local/ci.env"
+    # shellcheck source=/dev/null
+    [ ! -r "$HOME/.config/twentyy/env" ] || . "$HOME/.config/twentyy/env"
+    cfg="$(mktemp)" w="$(mktemp -d)"
+    chmod 600 "$cfg"
+    token="${GITLAB_TOKEN:-$(glab auth token 2>/dev/null || true)}"
+    [ -z "$token" ] || printf 'header = "PRIVATE-TOKEN: %s"\n' "$token" > "$cfg"
+    u="$GITLAB_API/projects/$PROJECT_ID/packages/generic/$PACKAGE-debs/$n"
+    say "debs $n, from the package registry"
+    for f in SHA256SUMS "debs-$n.tar"; do
+        curl -fsSL --retry 3 --connect-timeout 20 -K "$cfg" -o "$w/$f" "$u/$f" || die "cannot fetch $f of $PACKAGE-debs $n"
+    done
+    : > "$cfg"
+    (cd "$w" && grep "  debs-$n.tar\$" SHA256SUMS | sha256sum -c --quiet) || die "debs-$n.tar is damaged"
+    root mkdir -p "$d"
+    root tar -xf "$w/debs-$n.tar" -C "$d"
+    rm -rf "$w" "$cfg"
+fi
+list=/etc/apt/sources.list.d/twentyy-debs.list
+echo "deb [trusted=yes] file:$d ./" | root tee "$list" >/dev/null
+# Only ours: the public mirrors are out of reach and would only time out.
+only=(-o "Dir::Etc::sourcelist=$list" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0)
+say "installing$missing"
+root apt-get "${only[@]}" update -qq
+root env DEBIAN_FRONTEND=noninteractive apt-get "${only[@]}" install -yq --no-install-recommends $missing
+say "installed: $want"

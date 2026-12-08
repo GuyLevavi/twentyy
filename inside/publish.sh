@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Upload a folder that reassemble.sh made to the GitLab package registry: a
-# release to <PACKAGE>/<ver>, a Windows kit to <PACKAGE>-windows/<n>. Pods,
+# release to <PACKAGE>/<ver>, a Windows kit to <PACKAGE>-windows/<n>, the WSL
+# distro's native packages to <PACKAGE>-debs/<n>. Pods,
 # boxes and windows/SETUP.ps1 install from there and nowhere else. Rerun it any
 # time: what is already there, with the right sum, is skipped.
 #   ./publish.sh DIR        needs GITLAB_TOKEN, or a glab login
@@ -19,10 +20,12 @@ cd "$dir"
 sha256sum -c --quiet SHA256SUMS || die "the folder is damaged: run reassemble.sh again"
 if [ -f MANIFEST ]; then
     pkg="$PACKAGE" v="$(sed -n 's/^VERSION=//p' MANIFEST)" next="RELEASE"
-else
-    kit="$(ls windows-*.tar 2>/dev/null | head -n 1)"
-    [ -n "$kit" ] || die "$dir is neither a release (MANIFEST) nor a Windows kit (windows-N.tar)"
+elif kit="$(ls windows-*.tar 2>/dev/null | head -n 1)" && [ -n "$kit" ]; then
     pkg="$PACKAGE-windows" v="${kit#windows-}" v="${v%.tar}" next="windows/KIT"
+elif debs="$(ls debs-*.tar 2>/dev/null | head -n 1)" && [ -n "$debs" ]; then
+    pkg="$PACKAGE-debs" v="${debs#debs-}" v="${v%.tar}" next="DEBS"
+else
+    die "$dir is not a release (MANIFEST), a Windows kit (windows-N.tar) or debs (debs-N.tar)"
 fi
 # The token goes in a file curl reads, not on its command line.
 cfg="$(mktemp)"
