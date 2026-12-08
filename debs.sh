@@ -43,6 +43,8 @@ podman run --rm --signature-policy pod/policy.json --network=none -v "$work:/var
     DEBIAN_FRONTEND=noninteractive apt-get \"\${o[@]}\" install -yq --no-install-recommends \$(grep -v '^#' /debs.list) >/dev/null
     podman --version"
 mkdir -p "$out"
+# The tar's ./ becomes the inner repository folder, which _apt must read.
+chmod -R a+rX "$work"
 tar -C "$work" --owner=0 --group=0 --sort=name -cf "$out/debs-$n.tar" .
 cat > "$out/README.txt" <<R
 Inside: ./publish.sh on this folder, as reassemble.sh made it.

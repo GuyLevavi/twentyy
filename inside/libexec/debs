@@ -33,11 +33,13 @@ if [ ! -f "$d/Packages" ]; then
     root tar -xf "$w/debs-$n.tar" -C "$d"
     rm -rf "$w" "$cfg"
 fi
+# apt reads the repository as _apt; debs-1.tar carries its top folder as 0700.
+root chmod -R a+rX "$d"
 list=/etc/apt/sources.list.d/twentyy-debs.list
 echo "deb [trusted=yes] file:$d ./" | root tee "$list" >/dev/null
 # Only ours: the public mirrors are out of reach and would only time out.
 only=(-o "Dir::Etc::sourcelist=$list" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0)
 say "installing$missing"
-root apt-get "${only[@]}" update -qq
+root apt-get "${only[@]}" update -qq --error-on=any
 root env DEBIAN_FRONTEND=noninteractive apt-get "${only[@]}" install -yq --no-install-recommends $missing
 say "installed: $want"
