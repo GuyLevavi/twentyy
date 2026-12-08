@@ -1,5 +1,5 @@
 # Commands a release may not lose. Read by twentyy doctor and gates/.
-fish nu xonsh carapace starship zoxide atuin direnv fzf tmux tini taskset infocmp
+fish nu xonsh carapace starship zoxide atuin direnv fzf tmux workmux tini taskset infocmp
 rg fd bat eza git git-lfs delta lazygit jq yq btop dust sd tree file less just hyperfine watchexec sponge
 yazi chafa resvg magick pdftoppm tldr glow
 strace lsof readelf patchelf patch killall procs
@@ -8,7 +8,7 @@ nvim vi vim tree-sitter basedpyright basedpyright-langserver ruff bash-language-
 yaml-language-server vscode-json-language-server lua-language-server taplo tombi package-version-server
 markdown-oxide debugpy-adapter stylua shellcheck shfmt
 opencode ocr bwrap passage age git-credential-passage
-sqlite3 sqlitedump sqlit psql pg_dump pg_dumpall pg_restore createdb dropdb pg_isready jless ffmpeg ffprobe
+sqlite3 sqlitedump sqlit rainfrog vi-mongo mongosh kcat kafkactl posting psql pg_dump pg_dumpall pg_restore createdb dropdb pg_isready jless ffmpeg ffprobe
 python3.10 python3.11 python3.12 python3.13 uv make node npm
-glab oc code-server
+glab oc kubectl k9s kubectx kubens stern helm skopeo dive code-server
 rsync zstd unzip 7z pv

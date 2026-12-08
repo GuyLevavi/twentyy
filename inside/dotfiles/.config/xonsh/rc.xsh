@@ -7,15 +7,6 @@ $XONSH_PROMPT_AUTO_SUGGEST = True
 $DIRENV_LOG_FORMAT = ""
 $UPDATE_OS_ENVIRON = False
 
-from pygments.token import Token as _T
-from xonsh.tools import register_custom_style
-register_custom_style("tokyonight", {
-    _T.Keyword: "#bb9af7", _T.Name.Builtin: "#7dcfff", _T.Name.Function: "#7aa2f7",
-    _T.String: "#9ece6a", _T.Number: "#ff9e64", _T.Operator: "#89ddff",
-    _T.Comment: "#565f89", _T.Error: "#f7768e", _T.Text: "#c0caf5",
-}, base="monokai")
-$XONSH_COLOR_STYLE = "tokyonight"
-
 aliases["ls"] = "eza --icons --group-directories-first"
 aliases["ll"] = "eza -l --icons --git"
 aliases["cat"] = "bat -p"

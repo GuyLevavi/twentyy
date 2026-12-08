@@ -17,7 +17,7 @@ has() { # NAME REGEX TEXT
 }
 inwin() { "$vm" ps "${1:-120}"; }
 wsl() { printf '$ErrorActionPreference = "Continue"; $env:WSL_UTF8 = 1; wsl.exe -d twentyy --exec bash /mnt/c/twentyy/gate/%s 2>&1\n' "$1" | inwin "${2:-200}"; }
-setup() { printf '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\twentyy\\windows\\SETUP.ps1 -Ca C:\\twentyy\\gate\\ca.pem %s\n"exit $LASTEXITCODE"\n' "$2" | inwin "$1"; }
+setup() { printf '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\twentyy\\windows\\SETUP.ps1 -NoRestart -Ca C:\\twentyy\\gate\\ca.pem %s\n"exit $LASTEXITCODE"\n' "$2" | inwin "$1"; }
 
 install() {
 echo "── the media"

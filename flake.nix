@@ -1,11 +1,26 @@
 {
   description = "twentyy: one complete offline toolchain tar for RunAI pods and WSL";
 
-  # The only input. `nix flake update` runs on the connected machine only.
+  # `nix flake update` runs on the connected machine only.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  # Not in nixpkgs.
+  inputs.workmux = {
+    url = "git+https://github.com/raine/workmux?shallow=1";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+  # opencode's agent skills, as twentyx had them.
+  inputs.matt-skills = {
+    url = "git+https://github.com/mattpocock/skills?shallow=1";
+    flake = false;
+  };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      workmux,
+      matt-skills,
+    }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs {
@@ -14,7 +29,7 @@
       };
       version = builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile ./VERSION);
       nvim = pkgs.callPackage ./nix/nvim.nix { };
-      packages = import ./nix/packages.nix { inherit pkgs; };
+      packages = import ./nix/packages.nix { inherit pkgs; } ++ [ workmux.packages.${system}.default ];
       local = pkgs.callPackage ./nix/local.nix { };
       vscode = pkgs.callPackage ./nix/vscode.nix { };
     in
@@ -42,7 +57,11 @@
         vscode-server = vscode.server;
         windows-kit = pkgs.callPackage ./nix/windows.nix { inherit vscode; };
         # opt/twentyy/releases/<ver> as a store path.
-        release = pkgs.callPackage ./nix/release.nix { inherit packages nvim version; };
+        release = pkgs.callPackage ./nix/release.nix {
+          inherit packages nvim version;
+          workmuxSrc = workmux;
+          skillsSrc = matt-skills;
+        };
         tarball = pkgs.callPackage ./nix/tarball.nix {
           inherit version;
           inherit (self.packages.${system}) release;

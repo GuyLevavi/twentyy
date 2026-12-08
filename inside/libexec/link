@@ -2,7 +2,7 @@
 # Link dotfiles/ into $HOME. A symlink is ours, a real file is yours:
 #   missing or a symlink   -> linked
 #   a real file            -> left alone, listed
-#   a link we made whose dotfile is gone -> listed, not deleted (yet)
+#   a link we made whose dotfile is gone -> removed
 set -euo pipefail
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 CUR=/opt/twentyy/current
@@ -40,8 +40,13 @@ done < <(cd "$REPO/dotfiles" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
 if [ -f "$STATE/links" ]; then
     while IFS= read -r rel; do
         if [ -L "$HOME/$rel" ] && [ ! -e "$HOME/$rel" ]; then
-            printf 'dangling, delete it: ~/%s\n' "$rel"
-            printf '%s\n' "$rel" >> "$new"
+            if [ "$(readlink "$HOME/$rel")" = "$REPO/dotfiles/$rel" ]; then
+                rm "$HOME/$rel"
+                printf 'gone from the repo, unlinked: ~/%s\n' "$rel"
+            else
+                printf 'dangling, delete it: ~/%s\n' "$rel"
+                printf '%s\n' "$rel" >> "$new"
+            fi
         fi
     done < "$STATE/links"
 fi
@@ -86,6 +91,21 @@ for f in node_modules package.json package-lock.json; do
         ln -sfn "$CUR/share/opencode/$f" "$HOME/.config/opencode/$f"
     fi
 done
+# Skills and workmux's status plugin come with the release, one link each, so
+# a skill of yours can sit beside them.
+for s in "$CUR"/share/opencode/skills/*/; do
+    [ -d "$s" ] || continue
+    d="$HOME/.config/opencode/skills/$(basename "$s")"
+    if [ -L "$d" ] || [ ! -e "$d" ]; then
+        mkdir -p "$(dirname "$d")"
+        ln -sfn "${s%/}" "$d"
+    fi
+done
+w="$HOME/.config/opencode/plugins/workmux-status.ts"
+if [ -r "$CUR/share/opencode/plugins/workmux-status.ts" ] && { [ -L "$w" ] || [ ! -e "$w" ]; }; then
+    mkdir -p "$(dirname "$w")"
+    ln -sfn "$CUR/share/opencode/plugins/workmux-status.ts" "$w"
+fi
 
 # code-server's user settings: application-scoped ones are ignored in Machine.
 # A real file, because code-server writes it.
@@ -107,6 +127,20 @@ p="$HOME/.config/opencode/opencode.json"
 if [ -r "$REPO/local/opencode.json" ] && { [ -L "$p" ] || [ ! -e "$p" ]; }; then
     ln -sfn "$REPO/local/opencode.json" "$p"
 fi
+
+# The team's extensions (vsix/ in this repo), into both VS Code servers. Again only
+# when the file changed.
+seen="$STATE/vsix"
+touch "$seen"
+for v in "${TWENTYY_VSIX_DIR:-$REPO/vsix}"/*.vsix; do
+    [ -f "$v" ] || continue
+    sum="$(sha256sum "$v" | cut -d' ' -f1)"
+    ! grep -qx "$sum" "$seen" || continue
+    okv=1
+    "$CUR/bin/code-server" --install-extension "$v" --force >/dev/null 2>&1 || okv=0
+    VSCODE_AGENT_FOLDER="$HOME/.vscode-server" "$vs/bin/code-server" --install-extension "$v" --force >/dev/null 2>&1 || okv=0
+    if [ $okv = 1 ]; then echo "$sum" >> "$seen"; echo "extension: ${v##*/}"; else echo "could not install ${v##*/}" >&2; fi
+done
 
 # nvims starting together race to make these, and the losers fail.
 mkdir -p "$HOME"/.local/share/nvim/lazy "$HOME"/.local/state/nvim/{swap,shada,undo,view,backup,lazy} \

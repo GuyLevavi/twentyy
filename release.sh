@@ -28,8 +28,12 @@ chmod 644 "$out.tmp/twentyy-$v.tar.gz"
 # The inner repo: inside/ alone, with its own history. subtree split gives the
 # same commits every time, so inner's `git pull` always fast-forwards.
 inner="$(git subtree split -q --prefix=inside HEAD)"
-git update-ref refs/heads/inner-main "$inner"
-git bundle create -q "$out.tmp/inside.bundle" inner-main
+# Inner's branch is main; ours is taken, so the bundle is cut from a scratch repo.
+b="$(mktemp -d)"
+git init -q --bare "$b"
+git -C "$b" fetch -q "$PWD" "$inner:refs/heads/main"
+git -C "$b" bundle create -q "$PWD/$out.tmp/inside.bundle" main
+rm -rf "$b"
 cat > "$out.tmp/MANIFEST" <<M
 VERSION=$v
 SOURCE_REV=$rev
