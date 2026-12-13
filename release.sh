@@ -40,6 +40,7 @@ SOURCE_REV=$rev
 INSIDE_REV=$inner
 NIXPKGS_REV=$(jq -r .nodes.nixpkgs.locked.rev flake.lock)
 VSCODE=$(sed -n 's/^  version = "\(.*\)";/\1/p' nix/vscode.nix | head -1)
+TAR_SHA256=$(gzip -dc build-tar | sha256sum | cut -d' ' -f1)
 STORE_PATHS=$(nix build .#tarball.closure --no-link --print-out-paths | sed 's|$|/store-paths|' | xargs wc -l | cut -d' ' -f1)
 M
 awk -v v="## $v" '$0 == v {p=1} /^## / && $0 != v {p=0} p' NOTES.md > "$out.tmp/NOTES.md"

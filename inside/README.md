@@ -46,10 +46,11 @@ history, zoxide, ssh and glab login. It never changes the old home.
 | `twentyy update` | installs the newest release (WSL; pods get a new image instead) |
 | `twentyy rollback` | goes back to the previous release (WSL) |
 | `twentyy debs` | installs podman and the other native Ubuntu packages (WSL; setup runs it) |
+| `twentyy extras` | mc and s5cmd into ~/.local/bin (WSL: setup runs it; pods: once per home) |
 | `twentyy link` | relinks the dotfiles after a `git pull` |
 | `twentyy shell nu` | changes your shell: `fish` (default), `nu`, `xonsh` or `bash` |
 | `twentyy passage-init` | creates your password store, once |
-| `twentyy secret NAME` | a stored secret, asked for once per 8 hours |
+| `twentyy secret NAME` | a stored secret: on WSL its passphrase is asked once, ever; in pods once per 8 hours |
 | `twentyy pids` | what is using the pod's process budget |
 
 ## Your own settings

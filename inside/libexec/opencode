@@ -13,7 +13,9 @@ HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 [ ! -r /opt/twentyy/etc/session.env ] || . /opt/twentyy/etc/session.env
 
 # The inner provider reads its key from the environment, never from a file.
-if [ -z "${TWENTYY_LLM_KEY:-}" ] && [ -e "${PASSAGE_DIR:-$HOME/.passage/store}/llm/key.age" ] && [ -t 0 ]; then
+# On WSL a sealed key needs no terminal (VS Code, workmux); passage's prompt does.
+sealed="${XDG_CONFIG_HOME:-$HOME/.config}/twentyy/sealed/llm_key.dpapi"
+if [ -z "${TWENTYY_LLM_KEY:-}" ] && { [ -s "$sealed" ] || { [ -e "${PASSAGE_DIR:-$HOME/.passage/store}/llm/key.age" ] && [ -t 0 ]; }; }; then
     TWENTYY_LLM_KEY="$("$HERE/secret" llm/key || true)"
     export TWENTYY_LLM_KEY
 fi

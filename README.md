@@ -71,3 +71,7 @@ reassemble.sh` rebuilds it, or prints one line such as `RESEND 3 17-19`; outside
 When inner already has the last release, `./delta.sh <old> <ver>` writes `dist/<ver>-from-<old>-b64/`:
 only the store paths that changed cross. Inside, after reassemble.sh, `sh release/apply.sh <old
 release folder>` rebuilds the tar (its sha256 checked) and leaves an ordinary release folder.
+
+`./extras.sh N` builds static tools that ride beside a release (mc, s5cmd) as
+`dist/extras-N-b64/`, in seconds and with no gates: inside, `publish.sh`, bump `inside/EXTRAS`,
+and `twentyy extras` puts them in `~/.local/bin`.

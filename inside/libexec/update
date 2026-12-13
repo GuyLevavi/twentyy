@@ -6,6 +6,7 @@
 #   twentyy rollback [VERSION]    point `current` at another installed release
 set -euo pipefail
 R=/opt/twentyy
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 say() { printf '\033[36m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 # sudo relays its stdin through a pty; from wsl.exe that can outlive the command.
@@ -77,7 +78,19 @@ v="$(sed -n 's/^VERSION=//p' MANIFEST)"
 tar="twentyy-$v.tar.gz"
 [[ "$v" =~ ^[0-9A-Za-z.-]+$ ]] && [ -f "$tar" ] || die "no $tar in $dir"
 say "checking $tar"
-sha256sum -c --quiet --ignore-missing SHA256SUMS || die "the folder is damaged: run reassemble.sh again"
+# The rest of the folder must match exactly; the .gz may be gzipped again on the
+# way (delta's apply.sh), so the tar inside it is what is pinned.
+grep -v "  $tar\$" SHA256SUMS | sha256sum -c --quiet --ignore-missing || die "the folder is damaged: run reassemble.sh again"
+if ! grep "  $tar\$" SHA256SUMS | sha256sum -c --quiet --status; then
+    listed="$(sed -n "s/  $tar\$//p" SHA256SUMS)" got="$(sha256sum "$tar" | cut -d' ' -f1)"
+    pin="$(sed -n 's/^TAR_SHA256=//p' MANIFEST)"
+    [ -n "$pin" ] || pin="$(sed -n "s/  twentyy-$v.tar\$//p" "$HERE/../RELEASES.sha256" 2>/dev/null | head -n 1 || true)"
+    printf '%s: SHA256SUMS says %s\n%*s  the file is %s\n' "$tar" "${listed:-nothing}" ${#tar} '' "$got" >&2
+    [ -n "$pin" ] || die "and no pin for the tar inside it (RELEASES.sha256): delete $dir/$tar and run this again"
+    say "checking the tar inside it against the pin (a minute or two)"
+    [ "$(gzip -dc "$tar" | sha256sum | cut -d' ' -f1)" = "$pin" ] || { rm -f "$tar"; die "the tar inside is not $v's either: it was deleted, run this again"; }
+    say "the tar inside is $v's: only its gzip differs"
+fi
 if whole "$v" && [ "$(readlink "$R/current")" = "releases/$v" ]; then
     say "$v is already installed"
 else
