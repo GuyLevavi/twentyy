@@ -122,6 +122,13 @@ vs="$HOME/.vscode-server/bin/$(cat "$CUR/share/vscode-commit")"
 mkdir -p "$vs"
 for f in "$CUR"/share/vscode-server/*; do ln -sfn "$f" "$vs/${f##*/}"; done
 
+# WSL: ~/win is the Windows profile. Asked of Windows, as the two usernames can differ.
+if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null && { [ -L ~/win ] || [ ! -e ~/win ]; }; then
+    wp="$(cd /mnt/c 2>/dev/null && /mnt/c/Windows/System32/cmd.exe /d /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')"
+    case "$wp" in ?:\\*) wp="$(wslpath -u "$wp" 2>/dev/null)" ;; *) wp="" ;; esac
+    [ -n "$wp" ] && [ -d "$wp" ] && ln -sfn "$wp" ~/win
+fi
+
 # The inner provider, if inner has one; opencode merges it with opencode.jsonc.
 p="$HOME/.config/opencode/opencode.json"
 if [ -r "$REPO/local/opencode.json" ] && { [ -L "$p" ] || [ ! -e "$p" ]; }; then

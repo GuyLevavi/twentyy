@@ -27,6 +27,7 @@ If the project asks for a login, first run `set GITLAB_TOKEN=<your token, read_a
 
 Then open **WezTerm**. It starts in the twentyy distro. In it, run `code .` to open VS Code
 on that folder.
+Your Windows profile (Desktop, Downloads) is at `~/win`.
 
 **Don't update VS Code.** The servers match 1.115.0 exactly, so a newer VS Code can't connect.
 Auto-update is off in its settings.

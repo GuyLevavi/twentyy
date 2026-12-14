@@ -11,7 +11,9 @@
 - Python on WSL as in twentyx: `python`, `python -m venv` and pip (Ubuntu's, from the debs). An
   active venv's `bin/` is put back on PATH at each prompt, a venv made elsewhere (twentyx's
   /nix/store Python) is named with how to remake it, and a CA path that does not exist here
-  (twentyx's `/var/lib/airgap-env`) is replaced by ours.
+  (twentyx's `/var/lib/airgap-env`) is replaced by ours, with a one-line
+  notice naming the variable.
+- WSL: `~/win` links to your Windows profile (`%USERPROFILE%`, e.g. `/mnt/c/Users/<you>`).
 - No passage: keys go in `~/.config/twentyy/secrets.env` (0600, `twentyy link` makes it):
   `TWENTYY_LLM_KEY=` for opencode, `GITLAB_TOKEN=` for git and `twentyy update`. In pods give
   them as a Kubernetes secret instead. WSL git still uses Windows' login. sqlit asks for its
