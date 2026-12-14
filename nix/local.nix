@@ -17,22 +17,6 @@ let
     install -Dm755 ${./scripts/fix-phdr-order.py} $out/bin/fix-phdr-order
     patchShebangs $out/bin/fix-phdr-order
   '';
-
-  arrow = pkgs.arrow-cpp.override {
-    enableFlight = false;
-    enableS3 = false;
-    enableGcs = false;
-    enableAzure = false;
-  };
-  python = python3.override {
-    self = python;
-    packageOverrides = _: super: {
-      pyarrow = (super.pyarrow.override { arrow-cpp = arrow; }).overridePythonAttrs (old: {
-        pythonImportsCheck = builtins.filter (m: m != "pyarrow.flight") old.pythonImportsCheck;
-        disabledTestPaths = (old.disabledTestPaths or [ ]) ++ [ "pyarrow/tests/test_flight_async.py" ];
-      });
-    };
-  };
 in
 {
   pbs310 = pbsPython {
@@ -105,23 +89,6 @@ in
       ''
     );
 
-  # xonsh dies at startup when the uid has no passwd entry, as in a pod.
-  xonsh = pkgs.xonsh.override {
-    python3 = python3.override {
-      packageOverrides = _: super: {
-        xonsh = super.xonsh.overridePythonAttrs (old: {
-          doCheck = false;
-          postPatch = (old.postPatch or "") + ''
-            substituteInPlace xonsh/prompt/base.py --replace-fail \
-              'return pwd.getpwuid(os.getuid()).pw_name' \
-              'return next((e.pw_name for e in pwd.getpwall() if e.pw_uid == os.getuid()), os.environ.get("SESSION_USER", "?"))'
-          '';
-        });
-      };
-    };
-    extraPackages = ps: [ ps.xonsh-direnv or pkgs.xonsh.xontribs.xonsh-direnv ];
-  };
-
   # opencode npm-installs this next to its config when it starts; offline that
   # blocks the UI for a minute. Locked to opencode's own version.
   opencodePlugin =
@@ -138,10 +105,10 @@ in
     };
 
   # psycopg2 (postgres) and sqlite3 are in its environment, so it never
-  # reaches for pip. nixpkgs' build carries every other driver and an arrow
-  # with three cloud SDKs (it needs pyarrow only as a table format).
+  # reaches for pip. The drivers we drop are the heavy ones; pyarrow is stock
+  # (cached), cloud SDKs and all, so nothing here compiles.
   # PYTHONPATH is dropped: a base image's would shadow its libraries.
-  sqlit = (sqlit-tui.override { python3Packages = python.pkgs; }).overridePythonAttrs (old: {
+  sqlit = sqlit-tui.overridePythonAttrs (old: {
     doCheck = false; # nixpkgs ran it
     dontCheckRuntimeDeps = true;
     dependencies = builtins.filter (
@@ -166,42 +133,24 @@ in
       "keyring_none.Keyring"
     ];
     postInstall = (old.postInstall or "") + ''
-      install -m644 ${./keyring_none.py} $out/${python.sitePackages}/keyring_none.py
+      install -m644 ${./keyring_none.py} $out/${python3.sitePackages}/keyring_none.py
     '';
   });
 
-  opencode = pkgs.opencode.overrideAttrs (old: {
-    nativeBuildInputs = old.nativeBuildInputs ++ [ fixPhdrOrder ];
-    postFixup = (old.postFixup or "") + ''
-      fix-phdr-order $out/bin/.opencode-wrapped
-    '';
-  });
+  # The cached build, copied and fixed: no rebuild.
+  opencode = pkgs.runCommand "opencode-${pkgs.opencode.version}" {
+    nativeBuildInputs = [ fixPhdrOrder ];
+    inherit (pkgs.opencode) meta version;
+  } ''
+    mkdir -p $out/bin
+    ln -s ${pkgs.opencode}/share $out/share
+    install -m755 ${pkgs.opencode}/bin/.opencode-wrapped $out/bin/.opencode-wrapped
+    fix-phdr-order $out/bin/.opencode-wrapped
+    sed 's|${pkgs.opencode}/bin/|'$out'/bin/|g' ${pkgs.opencode}/bin/opencode > $out/bin/opencode
+    chmod 755 $out/bin/opencode
+  '';
 
   openCodeReview = pkgs.callPackage ./open-code-review.nix { };
-
-  # MinIO's client; nixpkgs dropped it once upstream stopped cutting releases.
-  mc = pkgs.buildGoModule {
-    pname = "mc";
-    version = "2025-11-06T16-25-29Z";
-    src = pkgs.fetchFromGitHub {
-      owner = "minio";
-      repo = "mc";
-      rev = "77f82e18b5401a65958f1619df6ebb994634bd88";
-      hash = "sha256-wfnW8cF4S6FuC7zI3HNlXjQiMcIVzuLgIl6bABcp9FA=";
-    };
-    vendorHash = "sha256-dSnAJ0n/wrX/EVFc79J3297Q6RjKtQX4TV1HpGMlzBg=";
-    subPackages = [ "." ];
-    env.CGO_ENABLED = "0";
-    ldflags = [
-      "-s"
-      "-w"
-      "-X github.com/minio/mc/cmd.Version=2025-11-06T16:25:29Z"
-      "-X github.com/minio/mc/cmd.ReleaseTag=RELEASE.2025-11-06T16-25-29Z"
-      "-X github.com/minio/mc/cmd.CommitID=77f82e18b5401a65958f1619df6ebb994634bd88"
-    ];
-    doCheck = false;
-    meta.mainProgram = "mc";
-  };
 
   # pip source builds need a backend; with no index there is nowhere to get one.
   wheelhouse = pkgs.linkFarm "wheelhouse" (

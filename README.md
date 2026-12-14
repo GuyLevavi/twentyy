@@ -30,7 +30,7 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 | `gates/` | what a release must pass |
 
 `twentyy link` links `inside/dotfiles` into `$HOME`: a symlink is ours, a real file is yours.
-`twentyy shell nu` (or fish, xonsh, bash) changes the interactive shell.
+`twentyy shell nu` (or fish, bash) changes the interactive shell.
 
 ## Gates
 
@@ -40,7 +40,7 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 - **base**: on a stand-in for the pytorch bases, with an `/etc/passwd` it cannot write: ssh without
   root, the base's Python and torch in notebooks, an internal CA without root, keys from secrets.env and the
   environment, moving from twentyx.
-- **shells**: fish, nu, xonsh and bash in a terminal: clean start, starship, atuin, zoxide,
+- **shells**: fish, nu and bash in a terminal: clean start, starship, atuin, zoxide,
   direnv, carapace.
 - **nvim**: the first start with empty state, driven by keys, under strace. It fails on a WARN,
   a clone or download, or any network attempt, even a silent one.

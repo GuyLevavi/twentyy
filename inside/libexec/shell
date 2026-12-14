@@ -2,7 +2,7 @@
 # The interactive shell: what `twentyy shell NAME` chose, else fish. Every one
 # is wired the same: starship, atuin, zoxide, direnv, carapace.
 #   twentyy shell            print it
-#   twentyy shell nu         fish | nu | xonsh | bash, from the next shell on
+#   twentyy shell nu         fish | nu | bash, from the next shell on
 set -euo pipefail
 f="$HOME/.config/twentyy/shell"
 s=fish
@@ -10,14 +10,14 @@ s=fish
 if [ $# -gt 0 ]; then
     case "$1" in
         --which) echo "$s" ;;
-        fish | nu | xonsh | bash) mkdir -p "${f%/*}"; echo "$1" > "$f" ;;
-        *) echo "twentyy shell: fish, nu, xonsh or bash" >&2; exit 1 ;;
+        fish | nu | bash) mkdir -p "${f%/*}"; echo "$1" > "$f" ;;
+        *) echo "twentyy shell: fish, nu or bash" >&2; exit 1 ;;
     esac
     exit
 fi
 export BASH_EXECS_FISH=1
 case "$s" in
-    nu | xonsh) exec "/opt/twentyy/current/bin/$s" ;;
+    nu) exec /opt/twentyy/current/bin/nu ;;
     bash) exec bash -i ;;
     *) exec /opt/twentyy/current/bin/fish ;;
 esac

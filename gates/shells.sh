@@ -16,7 +16,7 @@ wait_for() { # pane pattern seconds
 typed() { tmux -L sh send-keys -t "$1" -l -- "$2"; sleep 0.3; tmux -L sh send-keys -t "$1" Enter; }
 if [ "$(env -u BASH_EXECS_FISH timeout 20 bash -ilc "echo ic-ok" </dev/null 2>/dev/null)" = ic-ok ]; then ok "bash -ilc runs its command"; else bad "bash -ilc runs its command"; fi
 tmux -L sh -f /dev/null new-session -d -x 150 -y 50 -s keep 'sleep 600'
-for s in fish nu xonsh bash; do
+for s in fish nu bash; do
     twentyy shell "$s"
     tmux -L sh new-session -d -x 150 -y 50 -s "$s" /opt/twentyy/repo/libexec/shell
     if wait_for "$s" '❯' 25; then ok "$s: starship prompt"; else bad "$s: starship prompt" "$(screen "$s")"; continue; fi
@@ -30,7 +30,7 @@ for s in fish nu xonsh bash; do
     if ATUIN_SESSION=gate atuin history list --cmd-only 2>/dev/null | grep -q "marker-$s-42"; then ok "$s: atuin recorded it"; else bad "$s: atuin recorded it" "$(ATUIN_SESSION=gate atuin history list --cmd-only 2>&1 | tail -5; screen "$s")"; fi
     typed "$s" "cd env/inner"
     sleep 1
-    case "$s" in nu | xonsh) v='$env.FROM_ENVRC'; [ "$s" = nu ] || v='$FROM_ENVRC' ;; *) v='$FROM_ENVRC' ;; esac
+    case "$s" in nu) v='$env.FROM_ENVRC' ;; *) v='$FROM_ENVRC' ;; esac
     typed "$s" "echo $v"
     if wait_for "$s" '^loaded-by-direnv' 10; then ok "$s: direnv loaded .envrc"; else bad "$s: direnv loaded .envrc" "$(screen "$s")"; fi
     typed "$s" "cd ~"

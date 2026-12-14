@@ -28,7 +28,7 @@ if [ $entry = yes ]; then # without one the client itself refuses; run.sh does i
     has "ssh in, as the pod's user, no root" '^10001 /data/guy/twentyy /tmp/twentyy-cache-guy 0+$' cli 'echo $(id -u) $HOME $XDG_CACHE_HOME $(grep CapEff /proc/self/status | cut -f2)'
 fi
 tmux -L b -f /dev/null new-session -d -s keep 'sleep 300'
-for s in fish nu xonsh bash; do
+for s in fish nu bash; do
     twentyy shell $s; tmux -L b new-session -d -x 120 -y 30 -s $s $REPO/libexec/shell
     for _ in $(seq 60); do tmux -L b capture-pane -p -t $s | grep -q '❯' && break; sleep 0.25; done
     S="$(tmux -L b capture-pane -p -t $s)"

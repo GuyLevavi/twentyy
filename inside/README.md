@@ -47,7 +47,7 @@ history, zoxide, ssh and glab login. It never changes the old home.
 | `twentyy update` | installs the newest release (WSL; pods get a new image instead) |
 | `twentyy rollback` | goes back to the previous release (WSL) |
 | `twentyy link` | relinks the dotfiles after a `git pull` |
-| `twentyy shell nu` | changes your shell: `fish` (default), `nu`, `xonsh` or `bash` |
+| `twentyy shell nu` | changes your shell: `fish` (default), `nu` or `bash` |
 | `twentyy pids` | what is using the pod's process budget |
 
 ## Your own settings

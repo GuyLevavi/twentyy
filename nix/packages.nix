@@ -14,7 +14,6 @@ with pkgs;
   # shells
   (fish.override { usePython = false; })
   nushell
-  local.xonsh
   carapace
   bash-completion
   starship
@@ -106,7 +105,6 @@ with pkgs;
 
   # data
   sqlite
-  local.mc # S3, as twentyx had it
   s5cmd
   local.postgresClient
   local.sqlit
