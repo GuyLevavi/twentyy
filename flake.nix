@@ -6,6 +6,8 @@
   # VS Code and its extensions stay put: Remote-WSL needs the Windows kit's
   # desktop client at the server's exact commit. Move only with a new kit.
   inputs.nixpkgs-vscode.url = "github:NixOS/nixpkgs/c043004d1c6985732bcc1cbc5a9c9aecbbb4e0f0";
+  # opencode 1.19.3, the last 1.x in nixpkgs: 2.x runs no V1 plugin (preload.ts, workmux's).
+  inputs.nixpkgs-opencode.url = "github:NixOS/nixpkgs/d3e9e9299457d5b16e539711de4cac70a145ef14";
   # Not in nixpkgs.
   inputs.workmux = {
     url = "git+https://github.com/raine/workmux?shallow=1";
@@ -22,6 +24,7 @@
       self,
       nixpkgs,
       nixpkgs-vscode,
+      nixpkgs-opencode,
       workmux,
       matt-skills,
     }:
@@ -35,7 +38,7 @@
       pkgs = import nixpkgs {
         inherit system;
         config.allowUnfree = true;
-        overlays = [ (_: _: { inherit (pkgsVscode) opencode; }) ]; # TEMP until the opencode choice
+        overlays = [ (_: _: { inherit (nixpkgs-opencode.legacyPackages.${system}) opencode; }) ];
       };
       vscode = pkgsVscode.callPackage ./nix/vscode.nix { };
       nvim = pkgs.callPackage ./nix/nvim.nix { };

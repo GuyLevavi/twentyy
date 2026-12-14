@@ -38,7 +38,8 @@
         "matt-skills": "matt-skills",
         "nixpkgs": "nixpkgs",
         "workmux": "workmux",
-        "nixpkgs-vscode": "nixpkgs-vscode"
+        "nixpkgs-vscode": "nixpkgs-vscode",
+        "nixpkgs-opencode": "nixpkgs-opencode"
       }
     },
     "workmux": {
@@ -75,6 +76,22 @@
         "owner": "NixOS",
         "repo": "nixpkgs",
         "rev": "c043004d1c6985732bcc1cbc5a9c9aecbbb4e0f0",
+        "type": "github"
+      }
+    },
+    "nixpkgs-opencode": {
+      "locked": {
+        "lastModified": 1792285134,
+        "narHash": "sha256-k4p7qsV5q95aQX/lh8kDQ8VIIzhoo8UiKpJhMui/wVA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d3e9e9299457d5b16e539711de4cac70a145ef14",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d3e9e9299457d5b16e539711de4cac70a145ef14",
         "type": "github"
       }
     }
