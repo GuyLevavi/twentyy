@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Every gate in its own fresh, network-less pod with an empty $HOME.
-#   gates/run.sh IMAGE [doctor smoke shells nvim yazi stress vscode...]
+#   gates/run.sh IMAGE [doctor smoke base launcher shells nvim yazi | all | stress vscode ...]
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 IMAGE="$1"; shift
-[ $# -gt 0 ] || set -- doctor smoke base launcher shells nvim yazi stress vscode
+# The quick ones by default; `all` adds the slow stress and vscode gates.
+[ $# -gt 0 ] || set -- doctor smoke base launcher shells nvim yazi
+[ "$*" != all ] || set -- doctor smoke base launcher shells nvim yazi stress vscode
 rc=0
 cd .. && . pod/lib.sh && cd gates
 [ -e hostile.so ] || (cd .. && nix shell .#gate-tools -c gcc -shared -fPIC -o gates/hostile.so gates/hostile-preloader.c)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run OUTSIDE. The Windows kit, once per installer pin: dist/windows-<n>/ and,
-# as it crosses, dist/windows-<n>-b64/. Test it first: gates/windows.sh.
+# as it crosses, dist/windows-<n>-b64/.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 n="$(cat inside/windows/KIT)" out="dist/windows-$n"

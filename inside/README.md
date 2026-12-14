@@ -65,20 +65,49 @@ request. Pods get it with the next image.
 Your git name and email go in `~/.gitconfig`:
 `git config --global user.name "…"` and `git config --global user.email "…"`.
 
-## Pushing to GitLab
+## Your keys: opencode and GitLab
 
-git never asks for a password in the terminal. On WSL it uses the login your Windows clone
-already made (Git for Windows' credential manager). Anywhere else, put a GitLab token
-(scopes `read_repository`, `write_repository`) in `~/.config/twentyy/secrets.env`, which only
-you can read. opencode's key goes there too:
+Two secrets, both optional: `TWENTYY_LLM_KEY` (opencode's model key) and `GITLAB_TOKEN` (a
+GitLab token with `read_repository` and `write_repository`, for git and `twentyy update`). git
+gets `GITLAB_TOKEN` only for this project's GitLab. Never commit either, and never put them in
+a project's `.env`.
+
+### On WSL
+
+Your distro is yours alone, so a file is enough. `twentyy link` made it, readable only by you:
 
 ```sh
-GITLAB_TOKEN=glpat-...
-TWENTYY_LLM_KEY=...
+$EDITOR ~/.config/twentyy/secrets.env
 ```
 
-In a pod everyone is the same user on a shared disk, so ask for these as a Kubernetes secret
-on the pod (same names) instead: then nothing is stored on the PVC.
+```sh
+TWENTYY_LLM_KEY=sk-...
+GITLAB_TOKEN=glpat-...       # optional here: git already uses your Windows login
+```
+
+opencode (also from VS Code), git and `twentyy update` read it when they start: nothing to
+restart. `twentyy doctor` checks that it is `0600`.
+
+### In a RunAI pod
+
+Here the file is the wrong place. Every pod runs as the same user on a shared PVC, so anyone
+with a pod on it can read your `/data/<you>/twentyy`. Instead, give the pod the keys as
+environment variables **from a credential**:
+
+1. In the RunAI UI: your avatar > **Settings** > **+ CREDENTIAL** > **Generic secret**. Name it
+   (for example `twentyy-keys`) and add `TWENTYY_LLM_KEY` and, if you push from the pod,
+   `GITLAB_TOKEN`. A user credential is visible only to you.
+2. In the workload form, under **Environment variables**, add each one with **Credential** as
+   the source (not a plain value), naming `twentyy-keys` and the key.
+
+A variable typed as a plain value in the workload form is stored in the workload's spec, and
+everyone who can see the workload (your project, often other teams' admins) can read it.
+A credential keeps the value out of the spec. The value is still in the running pod's
+environment, so anyone who can `exec` into that pod can see it. Don't share your pods.
+
+If your RunAI has no user credentials, ask the admins for a Kubernetes secret in your
+project and use it the same way. As a last resort, put the file on the PVC, knowing that
+others can read it.
 
 ## When something breaks
 

@@ -17,8 +17,9 @@
   them as a Kubernetes secret instead. WSL git still uses Windows' login. sqlit asks for its
   passwords each time. **Before you update**, copy your keys out: `passage show llm/key`,
   `passage show git/<gitlab host>`.
-- Windows 10: setup checks for build 19044 (21H2) or later, and a failing WSL MSI leaves
-  `%TEMP%\twentyy-wsl-msi.log` and prints the step that failed.
+- Windows 10: when the kit's WSL MSI will not install, setup keeps its log
+  (`%TEMP%\twentyy-wsl-msi.log`), says why, and carries on with Windows' own WSL; with no WSL 2
+  kernel the distro becomes WSL 1 (everything but podman).
 - Inner, once: publish this folder, set `RELEASE`, push. `RELEASES.sha256`, `DEBS`, `EXTRAS`
   and `debs.list` leave the repo with this pull.
 

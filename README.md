@@ -10,7 +10,7 @@ Inner gets the tar and `inside/`, and never sees Nix.
 ./pod.sh play       # a shell with ~/play, something to try every tool on
 ./pod.sh vscode     # desktop VS Code 1.115.0 into the same pod
 ./pod.sh browser    # its code-server, at http://127.0.0.1:8115
-./pod.sh test       # every gate, each in a fresh pod
+./pod.sh test       # the quick gates, each in a fresh pod; `test all` adds stress and vscode
 ```
 
 Pods run with `--network=none`, as uid 10001, with no capabilities. The host reaches them
@@ -45,14 +45,12 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 - **nvim**: the first start with empty state, driven by keys, under strace. It fails on a WARN,
   a clone or download, or any network attempt, even a silent one.
 - **yazi**: image and video previews on a fake terminal, in and out of tmux.
-- **stress**: start-up times, big inputs, parallel use, and what is left behind.
-- **vscode**: a probe in the pod asks VS Code what works (every extension, language servers, a
+- **stress** (with `all`): start-up times, big inputs, parallel use, and what is left behind.
+- **vscode** (with `all`): a probe in the pod asks VS Code what works (every extension, language servers, a
   debug session, notebooks on each Python), through code-server in a cut-off headless
   browser and through the desktop client over ssh.
 - **launcher**: code-server behind RunAI's path, and what it survives.
 - **ci**: publishing, CI and `twentyy update` against a local registry and package server.
-- **windows** (`gates/windows.sh`, by hand, over an hour): `SETUP.ps1` on an empty Windows 11 VM with no
-  network, from nothing to VS Code connected to the distro. `gates/windows/vm.sh install ISO` first.
 - **release**: on the cut folder: parts lost and damaged on the way, the bundle, installing,
   updating and rolling back on a clean Ubuntu.
 
