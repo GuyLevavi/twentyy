@@ -42,6 +42,9 @@ jobs:
       - name: Build and the quick gates
         if: ${{ !inputs.release }}
         run: ./pod.sh build && ./pod.sh test
+      - name: Build times and the sqlit size question
+        if: ${{ always() }}
+        run: ./ci/build-report.sh
       - name: Release
         if: ${{ inputs.release }}
         run: |
