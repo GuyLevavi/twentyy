@@ -1,53 +1,42 @@
 #!/usr/bin/env bash
-# Run OUTSIDE. A release folder, as text that crosses the gap.
+# Run OUTSIDE. A folder, as text that crosses the gap.
 #
-#   ./split.sh SRC OUT [PART_MIB]         OUT must not exist; parts are 20 MiB
-#   ./split.sh --only "3 17-19" SRC OUT   the named parts again, after inner's
-#                                         reassemble.sh said what it misses
+#   ./split.sh SRC OUT                  OUT must not exist
+#   ./split.sh --only "F 3 17-19" SRC OUT   just those parts of file F, after
+#                                       inner's reassemble.sh asked for them
 #
-# The transfer may drop a big file whatever its type, so every file over 1 MiB
-# becomes base64 parts <file>.part000, 001, ... The first is sent twice (also
-# as .part000b), because a first part is the one most often lost.
+# Every file becomes parts F.000of012 ...: 14 MiB of it, gzipped on its own
+# (so gzip's CRC names a damaged part), as base64. The first part also goes
+# as .000of012b, because a first part is the one most often lost.
 set -euo pipefail
 only=
 if [ "${1:-}" = --only ]; then only="$2"; shift 2; fi
-[ $# -ge 2 ] || { sed -n '4,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -eq 2 ] || { sed -n '4,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-src="$(realpath "$1")" out="$2" bytes=$((${3:-20} * 1048576))
+src="$(realpath "$1")" out="$2"
 [ ! -e "$out" ] || { echo "split.sh: $out already exists" >&2; exit 1; }
 mkdir -p "$out"
-out="$(realpath "$out")"
-: > "$out/PARTS"
-: > "$out/PLAIN"
-cd "$src"
-for f in *; do
+want() { # FILE INDEX: is this part asked for?
+    [ -n "$only" ] || return 0
+    set -- "$1" "$2" $only
+    [ "$1" = "$3" ] || return 1
+    local i="$2" r
+    shift 3
+    for r in "$@"; do [ "$i" -ge "${r%-*}" ] && [ "$i" -le "${r#*-}" ] && return 0; done
+    return 1
+}
+: > "$out/FILES"
+for f in "$src"/*; do
     [ -f "$f" ] || continue
-    if [ "$(stat -Lc %s "$f")" -le 1048576 ]; then
-        cp -L "$f" "$out/"
-        sha256sum "$f" >> "$out/PLAIN"
-        continue
-    fi
-    (cd "$out" && base64 -w 76 "$src/$f" | split -b "$bytes" -d -a 3 - "$f.part")
-    cp "$out/$f.part000" "$out/$f.part000b"
-    n="$(cd "$out" && ls "$f".part[0-9][0-9][0-9] | wc -l)"
-    printf '%s %s %s\n' "$f" "$n" "$(sha256sum "$f" | cut -d' ' -f1)" >> "$out/PARTS"
+    name="${f##*/}"
+    n=$(( ($(stat -Lc %s "$f") + 14680063) / 14680064 )) && [ "$n" -gt 0 ] || n=1
+    echo "$name $n" >> "$out/FILES"
+    for ((i = 0; i < n; i++)); do
+        want "$name" "$i" || continue
+        p="$out/$name.$(printf '%03dof%03d' "$i" "$n")"
+        dd if="$f" bs=14680064 skip="$i" count=1 status=none | gzip -1 -n | base64 -w 76 > "$p"
+        [ "$i" -gt 0 ] || cp "$p" "${p}b"
+    done
 done
-cd "$out"
-: > PARTS.sha256
-for p in *.part[0-9][0-9][0-9]; do [ ! -e "$p" ] || sha256sum -- "$p" >> PARTS.sha256; done
-cp "$here/reassemble.sh" .
-sha256sum reassemble.sh PARTS PARTS.sha256 PLAIN > SUMS
-if [ -n "$only" ]; then
-    want=" "
-    for r in $only; do for i in $(seq "${r%-*}" "${r#*-}"); do want="$want$(printf %03d "$i") "; done; done
-    mkdir resend
-    while read -r f n _; do
-        for i in $(seq 0 $((n - 1))); do
-            p="$(printf %03d "$i")"
-            case "$want" in *" $p "*) mv "$f.part$p" resend/ ;; esac
-        done
-    done < PARTS
-    echo "send the $(ls resend | wc -l) files in $out/resend"
-    exit
-fi
-echo "$(ls | wc -l) files, $(du -sh . | cut -f1), in $out"
+cp "$here/reassemble.sh" "$out/"
+echo "$(ls "$out" | wc -l) files, $(du -sh "$out" | cut -f1), in $out"

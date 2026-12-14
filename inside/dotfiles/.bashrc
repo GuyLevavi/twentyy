@@ -37,6 +37,26 @@ eval "$(zoxide init bash)"
 eval "$(atuin init bash)"
 export DIRENV_LOG_FORMAT=""
 eval "$(direnv hook bash)"
+# As conf.d/python.fish, also before each command (bash-preexec), after direnv's export.
+__twentyy_python() {
+    local v
+    if [ -r "${TWENTYY_CA:-}" ]; then
+        for v in SSL_CERT_FILE REQUESTS_CA_BUNDLE CURL_CA_BUNDLE PIP_CERT GIT_SSL_CAINFO NODE_EXTRA_CA_CERTS; do
+            [ -n "${!v:-}" ] && [ ! -r "${!v}" ] || continue
+            echo "twentyy: $v=${!v} does not exist here; using $TWENTYY_CA (drop it from .envrc/.env)" >&2
+            export "$v=$TWENTYY_CA"
+        done
+    fi
+    [ -n "${VIRTUAL_ENV:-}" ] || return 0
+    if [ ! -x "$VIRTUAL_ENV/bin/python" ]; then
+        [ "${__twentyy_venv_said:-}" = "$VIRTUAL_ENV" ] || echo "twentyy: $VIRTUAL_ENV has no working python (made elsewhere?): deactivate; rm -rf $VIRTUAL_ENV; uv sync" >&2
+        __twentyy_venv_said=$VIRTUAL_ENV
+    else
+        case ":$PATH:" in *":$VIRTUAL_ENV/bin:"*) ;; *) export PATH="$VIRTUAL_ENV/bin:$PATH" ;; esac
+    fi
+}
+PROMPT_COMMAND="__twentyy_python${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+preexec_functions+=(__twentyy_python)
 source <(carapace _carapace bash)
 # bash-preexec otherwise installs itself one command late.
 __bp_install

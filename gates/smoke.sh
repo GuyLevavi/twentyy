@@ -85,7 +85,6 @@ glab --version
 oc version --client
 code-server --version
 zstd --version
-age --version
 L
 
 printf 'def f(a, *b):\n    return a, b\n\n\nx: int = "s"\nprint(f(1), x)\n' > bp.py
@@ -132,7 +131,7 @@ has "yazi (terminal colours)" "$ansi" tui yazi 3
 has "lazygit draws its diff with delta" '(48;2;(74;39;47|36;62;74|113;49;55|44;90;102))' tui 'sh -c "mkdir -p lgd; cd lgd; git init -q .; git config user.email a@b; git config user.name x; echo one > f; git add f; git commit -qm x; echo two > f; lazygit"' 5
 has "sqlit (tokyo-night)" '38;2;192;202;245' tui 'sqlit' 8
 has "rainfrog shows a SQLite table" 'rf_t' tui 'sh -c "sqlite3 rf.db \"create table rf_t(a)\"; rainfrog --url sqlite://rf.db"' 5
-has "posting (tokyo-night)" '38;2;(192;202;245|122;162;247|26;27;38)' tui posting 6
+has "posting (tokyo-night)" '38;2;(192;202;245|122;162;247|26;27;38|169;177;214|255;158;100)' tui posting 6
 has "vi-mongo starts" '[Cc]onnection|[Cc]onnect' tui vi-mongo 4
 has "opencode (tokyonight)" '(26;27;38|130;170;255|192;153;255)' tui 'opencode' 12
 o="$(fish -ic 'for v in (set -n | string match -r "^fish_(pager_)?color"); echo $v $$v; end' 2>&1)"
@@ -222,16 +221,9 @@ has "wshot asks PowerShell for the image" 'powershell.exe.*GetImage' wsl 'wshot 
 has "wsl-help lists them" 'Explorer' wsl wsl-help
 t "nothing of it outside WSL" bash -c '! fish -ic "functions -q e"'
 
-echo "── sqlit passwords in passage"
-sqlit_ps() { # passage store with a plain identity (no tty to ask on here)
-    mkdir -p ~/.passage/store && age-keygen -o ~/.passage/identities 2>/dev/null
-    age-keygen -y ~/.passage/identities > ~/.passage/store/.age-recipients
-    printf 'hunter2\n' | sqlit connections add postgresql --name kr --server 127.0.0.1 --port 1 --database d --username u --password-stdin
-}
-t "a saved connection" sqlit_ps
-t "its password is an age file in the store" bash -c 'ls ~/.passage/store/sqlit/*.age && ! grep -rq hunter2 ~/.config/sqlit ~/.passage ~/.sqlit 2>/dev/null'
-has "passage reads it" '^hunter2$' bash -c 'passage show "$(cd ~/.passage/store; ls sqlit/*.age | head -1 | sed s/.age$//)"'
-has "sqlit uses it without asking" '[Rr]efused' bash -c 'timeout 60 sqlit query -c kr -q "select 1" < /dev/null'
+echo "── sqlit saves no passwords"
+t "a saved connection" bash -c 'printf "hunter2\n" | sqlit connections add postgresql --name kr --server 127.0.0.1 --port 1 --database d --username u --password-stdin'
+t "with no password anywhere" bash -c '! grep -rqs hunter2 ~/.config/sqlit ~/.sqlit ~/.local/share'
 tui_sqlit() { tmux -L sq -f /dev/null new-session -d -x 140 -y 45 sqlit; sleep 8; tmux -L sq capture-pane -p; tmux -L sq kill-server; }
 SQ="$(tui_sqlit)"
 if grep -qi keyring <<<"$SQ" || [ "$(wc -w <<<"$SQ")" -lt 5 ]; then bad "sqlit opens with no keyring warning" "$SQ"; else ok "sqlit opens with no keyring warning"; fi
@@ -252,10 +244,7 @@ for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8099/healthz && 
 has "code-server answers on loopback" '(alive|expired)' curl -s http://127.0.0.1:8099/healthz
 
 echo "── credentials"
-t "passage stores and reads a secret" bash -c '
-    set -e; [ -e ~/.passage/identities ] || { mkdir -p ~/.passage/store; age-keygen -o ~/.passage/identities 2>/dev/null; }
-    age-keygen -y ~/.passage/identities > ~/.passage/store/.age-recipients
-    printf "s3cret\n" | passage insert -m a/b >/dev/null; [ "$(passage show a/b)" = s3cret ]'
+t "secrets.env is 0600" test "$(stat -c %a ~/.config/twentyy/secrets.env)" = 600
 
 echo
 if [ $fails = 0 ]; then echo "smoke: all passed"; else echo "smoke: $fails failed"; exit 1; fi

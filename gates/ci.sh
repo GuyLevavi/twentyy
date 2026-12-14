@@ -48,20 +48,18 @@ no "a wrong token is an error" 'check the token' env GITLAB_TOKEN=nope "$P" "$d"
 t "publishes" env GITLAB_TOKEN=tok "$P" "$d"
 wait $S3
 [ "$(cat "$w/seen")" = 0 ] && ok "the token is on no command line meanwhile" || bad "the token is on a command line"
-t "every file arrived" bash -c "cd '$w/gl/twentyy/$v' && sha256sum -c --quiet SHA256SUMS"
+t "every file arrived" diff -r "$d" "$w/gl/twentyy/$v"
 n="$(grep -c PUT "$w/gl/log")"
 t "again: uploads nothing" env GITLAB_TOKEN=tok "$P" "$d"
 [ "$(grep -c PUT "$w/gl/log")" = "$n" ] && ok "(checked in the server's log)" || bad "(checked in the server's log)"
 cp -r "$w/gl/twentyy" "$w/gl/twentyy-other" # a name GitLab's search also matches
 cp -rl "$d" "$w/changed"; cp "$w/changed/NOTES.md" "$w/n"; echo changed >> "$w/n"; mv "$w/n" "$w/changed/NOTES.md"
-(cd "$w/changed" && cp SHA256SUMS s && mv s SHA256SUMS && sed -i "/NOTES.md/d" SHA256SUMS && sha256sum NOTES.md >> SHA256SUMS)
 no "a published release cannot be changed" 'never changes' env GITLAB_TOKEN=tok "$P" "$w/changed"
-no "a damaged folder is not published" 'damaged' bash -c "cp -rl '$d' '$w/dam'; echo x > '$w/x'; mv '$w/x' '$w/dam/MANIFEST'; GITLAB_TOKEN=tok '$P' '$w/dam'"
 
 echo "── CI"
 ci() { env -u GITLAB_TOKEN CI_JOB_TOKEN=job CI_COMMIT_SHORT_SHA="$1" CI_COMMIT_BRANCH=main CI_DEFAULT_BRANCH=main PATH="$w/path" bash "$w/repo/ci/assemble.sh"; }
 # only what the job image has: no git, no crane, no awk
-mkdir -p "$w/path"; for b in bash curl tar jq sha256sum base64 mktemp mkdir chmod cat grep cut printenv env dirname gzip sed; do ln -s "$(command -v $b)" "$w/path/$b"; done
+mkdir -p "$w/path"; for b in bash curl tar jq base64 mktemp mkdir chmod cat grep cut printenv env dirname gzip sed; do ln -s "$(command -v $b)" "$w/path/$b"; done
 t "assembles both variants" ci aaaaaaaa
 n="$(grep -c "twentyy-$v.tar.gz" "$w/gl/log")"
 t "a dotfile push" bash -c "echo '# x' >> '$w/repo/dotfiles/.config/git/config'; $(declare -f ci); w='$w'; ci bbbbbbbb"
@@ -81,8 +79,7 @@ j "the environment is in the image" '.config.Env | (index("UV_PYTHON_DOWNLOADS=n
 j "labels say what it is" '.config.Labels["twentyy.release"] == "'"$v"'" and .config.Labels["twentyy.commit"] == "bbbbbbbb"'
 "$C" config $R/out/twentyy:latest-base-pytorch | jq -e '.config.Env | index("TWENTYY_START=base")' >/dev/null && ok "a base variant does not" || bad "a base variant does not"
 t "another base digest gets its own release image" bash -c "'$C' mutate $R/ns/base-pytorch:latest -t $R/ns/base-pytorch:latest --env X=1 >/dev/null; $(declare -f ci); w='$w'; ci cccccccc; [ \$('$C' ls $R/out/twentyy | grep -c '^release-$v-base-pytorch') = 2 ]"
-grep -q '"auth":"'"$(printf '$app:pw' | base64 -w0)"'"' /tmp/tmp.*/docker/config.json 2>/dev/null && ok "a literal \$app login survives" || bad "a literal \$app login survives"
-no "a damaged release is not appended" 'damaged' bash -c "printf x >> '$w/gl/twentyy/$v/twentyy-$v.tar.gz'; '$C' delete $R/out/twentyy:x 2>/dev/null; sed -i 's/^IMAGE=.*/IMAGE=127.0.0.1:8202\/out2\/twentyy/' '$w/repo/local/ci.env'; $(declare -f ci); w='$w'; ci dddddddd"
+grep -q '"auth":"'"$(printf '$app:pw' | base64 -w0)"'"' "${TMPDIR:-/tmp}"/tmp.*/docker/config.json 2>/dev/null && ok "a literal \$app login survives" || bad "a literal \$app login survives"
 
 echo "── the image runs"
 podman pull -q --tls-verify=false --signature-policy pod/policy.json $R/out/twentyy:latest-vscode-pytorch >/dev/null 2>"$w/pull.log" || cat "$w/pull.log"

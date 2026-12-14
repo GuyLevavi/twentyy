@@ -29,5 +29,4 @@
 [merge]
 	conflictstyle = diff3
 [credential]
-	helper = cache --timeout=28800
-	helper = passage
+	helper = twentyy

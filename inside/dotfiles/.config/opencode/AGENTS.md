@@ -9,7 +9,7 @@ A project's own AGENTS.md comes on top of this and wins where they differ.
 ## Where you are
 - A WSL distro or a RunAI pod, with the same tools in both. `twentyy doctor` says what's wrong with the setup.
 - Search: `rg` (content) and `fd` (names). Data: `jq`, `yq`. Python: `uv` (`uv run`, `uv pip`); don't use `sudo pip`.
-- S3: `s5cmd` (fastest for many files: `s5cmd ls s3://bucket/`, `s5cmd cp 's3://b/dir/*' ./dir/`) or `mc` (`mc ls alias/bucket`). Never print the credentials.
+- S3: `s5cmd` (fastest for many files: `s5cmd ls s3://bucket/`, `s5cmd cp 's3://b/dir/*' ./dir/`). Never print the credentials.
 - Databases: `psql`, `sqlit`. Cluster: `kubectl`, `k9s`, `helm`.
 - In a pod, processes are limited. Don't start servers or watchers in the background, and stop anything you started. `twentyy pids` shows what uses them.
 
@@ -33,7 +33,7 @@ A project's own AGENTS.md comes on top of this and wins where they differ.
 
 ## Ask first
 - `rm -rf`, `git reset --hard`, `git push` (any), `git push --force`, dropping tables, deleting from S3, and changing files outside the project.
-- Never read or print secrets: `~/.passage`, tokens, `.env` files, `$TWENTYY_LLM_KEY`.
+- Never read or print secrets: `~/.config/twentyy/secrets.env`, tokens, `.env` files, `$TWENTYY_LLM_KEY`.
 
 ## Questions
 - If the task can be read two ways and the result would differ, ask one short question first. Otherwise go ahead and state your assumption.

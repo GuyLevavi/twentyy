@@ -8,6 +8,7 @@
   closureInfo,
   packages,
   nvim,
+  vscode,
   version,
   workmuxSrc,
   skillsSrc,
@@ -21,7 +22,6 @@ let
   skills = lib.concatMap (c: map (n: "${skillsSrc}/skills/${c}/${n}") (dirsIn "${skillsSrc}/skills/${c}")) (
     builtins.filter (c: !(builtins.elem c reject)) (dirsIn "${skillsSrc}/skills")
   );
-  vscode = pkgs.callPackage ./vscode.nix { };
   env = buildEnv {
     name = "twentyy-env";
     paths = packages;

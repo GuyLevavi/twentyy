@@ -1,4 +1,4 @@
-# twentyy on a Windows 11 machine, from a clone of the inner repo. Run it as
+# twentyy on Windows 11 or 10, from a clone of the inner repo. Run it as
 # yourself; run it again any time, it only does what is missing:
 #
 #   setup.cmd            in the clone, or: powershell -ExecutionPolicy Bypass -File windows\SETUP.ps1
@@ -145,15 +145,11 @@ function Get-Kit {
     $site = Read-Site
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $tar = "windows-$n.tar"
-    Get-Package $site "$($site.PACKAGE)-windows" $n "SHA256SUMS" (Join-Path $dir "SHA256SUMS")
-    $want = @(Get-Content (Join-Path $dir "SHA256SUMS") | ForEach-Object { if ($_ -match "^([0-9a-f]{64}) [ *]$([regex]::Escape($tar))$") { $Matches[1] } })[0]
-    if (-not $want) { throw "SHA256SUMS of the kit does not name $tar" }
     $t = Join-Path $dir $tar
-    if (-not ((Test-Path $t) -and (Get-FileHash $t).Hash -eq $want)) { Get-Package $site "$($site.PACKAGE)-windows" $n $tar $t }
-    if ((Get-FileHash $t).Hash -ne $want) { throw "$tar arrived damaged: run this again" }
+    Get-Package $site "$($site.PACKAGE)-windows" $n $tar $t
     if (Test-Path $kit) { Remove-Item -Recurse -Force $kit }
     & tar.exe -xf $t -C $dir
-    if ($LASTEXITCODE -ne 0) { throw "cannot unpack $tar" }
+    if ($LASTEXITCODE -ne 0) { Remove-Item -Force $t; throw "$tar arrived damaged: run this again" }
     Remove-Item -Force $t
     Set-Content -Path (Join-Path $dir "complete") -Value $n
     Did "the kit $n in $dir"
@@ -169,7 +165,11 @@ function Get-Origin {
 }
 
 # ---- features: WSL2 itself -------------------------------------------------
-function Test-Wsl { # the engine from the MSI, new enough to import
+# Where the kit's WSL MSI will not install (old Windows 10 builds, a locked-down
+# installer), Windows' own WSL does the job, with WSL 1 as the last resort.
+$InboxMark = Join-Path $env:LOCALAPPDATA "twentyy\inbox-wsl"
+function Test-Wsl { # the engine from the MSI, or Windows' own once the MSI could not go in
+    if ((Test-Path $InboxMark) -and (Test-Path "$env:SystemRoot\System32\wsl.exe")) { return $true }
     if (-not (Test-Path "$env:ProgramFiles\WSL\wsl.exe")) { return $false }
     $s = Get-Service -Name LxssManager, WSLService -ErrorAction SilentlyContinue
     return [bool]$s
@@ -203,10 +203,22 @@ function Stage-Features {
         Did "enabled $f"
     }
     if (-not $engine) {
+        $build = [Environment]::OSVersion.Version.Build
         $msi = Need-Kit "wsl.*.x64.msi"
-        $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart" -Wait -PassThru
+        $log = Join-Path $env:TEMP "twentyy-wsl-msi.log"
+        $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
         if ($p.ExitCode -eq 3010) { $script:reboot = $true }
-        elseif ($p.ExitCode -ne 0) { throw "the WSL MSI failed (exit $($p.ExitCode))" }
+        elseif ($p.ExitCode -ne 0) {
+            # MSI logs the failing action just before "Return value 3".
+            $why = Select-String -Path $log -Pattern "Return value 3" -Context 6, 0 -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($why) { $why.Context.PreContext + $why.Line | ForEach-Object { Write-Host "  $_" } }
+            # Right after the features go on it may only need the restart: try again then.
+            if ($script:reboot) { Write-Warning "the WSL MSI did not install yet (exit $($p.ExitCode); log: $log): trying again after the restart"; return }
+            Write-Warning "the WSL MSI did not install (exit $($p.ExitCode), Windows build $build; log: $log). Using Windows' own WSL."
+            New-Item -ItemType Directory -Force -Path (Split-Path $InboxMark) | Out-Null
+            Set-Content -Path $InboxMark -Value $build
+            return
+        }
         Did "installed $(Split-Path -Leaf $msi)"
     }
 }
@@ -341,6 +353,12 @@ function Stage-Distro {
         $rootfs = Need-Kit "ubuntu-*-wsl-*"
         New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
         & wsl.exe --import $Distro $InstallDir $rootfs --version 2
+        if ($LASTEXITCODE -ne 0 -and (Test-Path $InboxMark)) {
+            # Windows' own WSL without the WSL 2 kernel: WSL 1 runs everything but podman.
+            Write-Warning "WSL 2 is not available here: $Distro runs as WSL 1 (no podman)"
+            & wsl.exe --unregister $Distro 2>$null | Out-Null
+            & wsl.exe --import $Distro $InstallDir $rootfs --version 1
+        }
         if ($LASTEXITCODE -ne 0) {
             throw "wsl --import failed (exit $LASTEXITCODE). With 0x80070569, run this script from an administrator window of this same account."
         }

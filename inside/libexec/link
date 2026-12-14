@@ -8,6 +8,8 @@ REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 CUR=/opt/twentyy/current
 STATE="$HOME/.local/state/twentyy"
 mkdir -p "$STATE" "$HOME/.config/twentyy"
+# atuin 18.2x keeps history in ~/.atuin/data unless this exists, as twentyx's did (import).
+[ -e "$HOME/.atuin/data" ] || mkdir -p "$HOME/.local/share/atuin"
 linked=0 kept=0
 
 # Dotfiles name /opt/twentyy/repo. In a pod that is the repo; on WSL it points at
@@ -78,7 +80,7 @@ fi
     elif [ ! -r "$ca" ]; then
         ca="$CUR/share/ca-bundle.crt"
     fi
-    for v in SSL_CERT_FILE NIX_SSL_CERT_FILE CURL_CA_BUNDLE REQUESTS_CA_BUNDLE \
+    for v in TWENTYY_CA SSL_CERT_FILE NIX_SSL_CERT_FILE CURL_CA_BUNDLE REQUESTS_CA_BUNDLE \
         PIP_CERT GIT_SSL_CAINFO NODE_EXTRA_CA_CERTS; do
         printf 'export %s="%s"\n' "$v" "$ca"
     done
@@ -122,6 +124,13 @@ vs="$HOME/.vscode-server/bin/$(cat "$CUR/share/vscode-commit")"
 mkdir -p "$vs"
 for f in "$CUR"/share/vscode-server/*; do ln -sfn "$f" "$vs/${f##*/}"; done
 
+# WSL: ~/win is the Windows profile. Asked of Windows, as the two usernames can differ.
+if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null && { [ -L ~/win ] || [ ! -e ~/win ]; }; then
+    wp="$(cd /mnt/c 2>/dev/null && /mnt/c/Windows/System32/cmd.exe /d /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')"
+    case "$wp" in ?:\\*) wp="$(wslpath -u "$wp" 2>/dev/null)" ;; *) wp="" ;; esac
+    [ -n "$wp" ] && [ -d "$wp" ] && ln -sfn "$wp" ~/win
+fi
+
 # The inner provider, if inner has one; opencode merges it with opencode.jsonc.
 p="$HOME/.config/opencode/opencode.json"
 if [ -r "$REPO/local/opencode.json" ] && { [ -L "$p" ] || [ ! -e "$p" ]; }; then
@@ -161,6 +170,20 @@ mkdir -p "$NU"
     | sed 's/job spawn {/job spawn --description atuin {/; 0,/name: atuin$/! s/name: atuin$/name: atuin_up/' > "$NU/atuin.nu"
 "$CUR/bin/carapace" _carapace nushell > "$NU/carapace.nu"
 "$CUR/bin/zoxide" init nushell > "$NU/zoxide.nu"
+
+# 0.1.1's `twentyy extras` linked these; dead links once it is gone.
+for b in mc s5cmd; do
+    case "$(readlink "$HOME/.local/bin/$b" 2>/dev/null)" in "$HOME"/.local/share/twentyy/extras/*) rm "$HOME/.local/bin/$b" ;; esac
+done
+rm -rf "$HOME/.local/share/twentyy/extras"
+
+# Your keys, for opencode, git and twentyy update. Yours alone, never linked.
+s="$HOME/.config/twentyy/secrets.env"
+if [ ! -e "$s" ]; then
+    (umask 077; printf '%s\n' "# Yours alone (chmod 600). A pod's Kubernetes secret of the same name wins." \
+        "TWENTYY_LLM_KEY=" "GITLAB_TOKEN=" > "$s")
+fi
+chmod 600 "$s"
 
 # `git config --global` writes here when it exists, never through our link.
 [ -e "$HOME/.gitconfig" ] || : > "$HOME/.gitconfig"
