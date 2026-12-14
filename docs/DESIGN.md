@@ -247,53 +247,14 @@ and that the highlighter is active in a `.nu` buffer, not just that the parser l
   btop still shows the node's memory and CPU quota, and no TUI reads the pod's cgroup.
   twentyx's `airgap-tmux-status` therefore carries over as `libexec/twentyy-tmux-status`.
 
-## 10b. Credentials: passage
+## 10b. Credentials: one file
 
-**Choice: [passage](https://github.com/FiloSottile/passage)**, which is `pass` with age in
-place of gpg. It's one bash script plus `age`, and both are in nixpkgs. There's no gpg-agent,
-no pinentry and no keyring daemon, so it works the same in a pod, on WSL, and over
-`runai exec`.
+People keep two or three secrets: opencode's key and a GitLab token. They live in
+`~/.config/twentyy/secrets.env` (0600, made by `twentyy link`), read by the opencode
+launcher, `git-credential-twentyy` (for the inner GitLab only) and `twentyy update`. A
+variable already in the environment wins, which is how a pod takes them from a Kubernetes
+secret: every pod user is uid 10001 on a shared PVC, so a file there protects nothing. On
+WSL, git falls back to Git for Windows' credential manager. sqlit saves no passwords.
 
-Why the store has to be encrypted: **every pod user is uid 10001 on a shared PVC**, so
-`chmod 600` protects nothing from colleagues. Any plaintext token under `/data/<you>` can
-be read by everyone on that PVC (inner confirmed it). The store is 0700 anyway, but what
-protects it is the passphrase on each person's own age key. For the same reason
-`git-credential-store`, `.netrc` and tokens in env files are out.
+passage did this before 0.2.0 and was too much for two keys.
 
-Considered and dropped: pass and gopass (gpg-agent and pinentry in a pod with no tty
-setup are the usual breakage), a single age-encrypted file (editing means
-decrypt, edit, re-encrypt by hand), and Linux keyrings (no Secret Service in pods).
-
-Setup, once per person:
-
-```sh
-twentyy passage-init                  # makes the key, asks for a passphrase
-passage insert git/<gitlab host>      # what git-credential-passage reads
-```
-
-Daily use: `passage show git/<host>`, `passage edit ...`, `passage ls`. Only `.age` files
-and the public recipient sit in the store, so `~/.passage` can live on the PVC and in a
-private GitLab repo (`passage git init`, then `passage git push`). Pods and WSL then share
-one store.
-
-**git:** `twentyy` ships `git-credential-passage`, a 10-line helper that answers `get` with
-`username=oauth2` and the token from `passage show git/<host>`. git's config puts
-git's in-memory cache in front of it, so the passphrase is asked once per 8 hours, not on
-every fetch:
-
-```ini
-[credential]
-    helper = cache --timeout=28800
-    helper = passage
-```
-
-The cache socket is under `$XDG_CACHE_HOME`, which is local and ephemeral in a pod, and only
-the pod's own processes can reach it.
-
-**Other tools** read from it at the point of use, never from a stored env file:
-`jf config add ... --access-token "$(passage show artifactory/token)"`,
-`GITLAB_TOKEN=$(passage show git/<host>) glab ...`. sqlit saves its passwords
-in passage through a small keyring backend, unlocked once before its UI opens.
-
-Gate: a smoke-test step inserts and reads a secret with a scripted passphrase, and runs
-`git ls-remote` against a local `git daemon` through the helper.

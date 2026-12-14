@@ -12,12 +12,12 @@ HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=/dev/null
 [ ! -r /opt/twentyy/etc/session.env ] || . /opt/twentyy/etc/session.env
 
-# The inner provider reads its key from the environment, never from a file.
-# On WSL a sealed key needs no terminal (VS Code, workmux); passage's prompt does.
-sealed="${XDG_CONFIG_HOME:-$HOME/.config}/twentyy/sealed/llm_key.dpapi"
-if [ -z "${TWENTYY_LLM_KEY:-}" ] && { [ -s "$sealed" ] || { [ -e "${PASSAGE_DIR:-$HOME/.passage/store}/llm/key.age" ] && [ -t 0 ]; }; }; then
-    TWENTYY_LLM_KEY="$("$HERE/secret" llm/key || true)"
-    export TWENTYY_LLM_KEY
+# The inner provider reads TWENTYY_LLM_KEY: a pod's Kubernetes secret, or secrets.env.
+if [ -z "${TWENTYY_LLM_KEY:-}" ] && [ -r "$HOME/.config/twentyy/secrets.env" ]; then
+    set -a
+    # shellcheck source=/dev/null
+    . "$HOME/.config/twentyy/secrets.env"
+    set +a
 fi
 
 export PRELOAD_ORIGINAL="${LD_PRELOAD:-}" # byte for byte

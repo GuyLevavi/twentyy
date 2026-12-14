@@ -57,7 +57,7 @@ case "${1:-}" in
             [[ "$k" =~ ^[A-Z_]+$ ]] && printf -v "$k" '%s' "$val"
         done < "$REPO/local/ci.env"
         # shellcheck source=/dev/null
-        [ ! -r "$HOME/.config/twentyy/env" ] || . "$HOME/.config/twentyy/env"
+        [ -n "${GITLAB_TOKEN:-}" ] || [ ! -r "$HOME/.config/twentyy/secrets.env" ] || . "$HOME/.config/twentyy/secrets.env"
         [ ! -r "$REPO/local/ca-bundle.crt" ] || export CURL_CA_BUNDLE="$REPO/local/ca-bundle.crt"
         token="${GITLAB_TOKEN:-$(glab auth token 2>/dev/null || true)}"
         cfg="$(mktemp)"

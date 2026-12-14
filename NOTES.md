@@ -12,6 +12,11 @@
   active venv's `bin/` is put back on PATH at each prompt, a venv made elsewhere (twentyx's
   /nix/store Python) is named with how to remake it, and a CA path that does not exist here
   (twentyx's `/var/lib/airgap-env`) is replaced by ours.
+- No passage: keys go in `~/.config/twentyy/secrets.env` (0600, `twentyy link` makes it):
+  `TWENTYY_LLM_KEY=` for opencode, `GITLAB_TOKEN=` for git and `twentyy update`. In pods give
+  them as a Kubernetes secret instead. WSL git still uses Windows' login. sqlit asks for its
+  passwords each time. **Before you update**, copy your keys out: `passage show llm/key`,
+  `passage show git/<gitlab host>`.
 - Windows 10: setup checks for build 19044 (21H2) or later, and a failing WSL MSI leaves
   `%TEMP%\twentyy-wsl-msi.log` and prints the step that failed.
 - Inner, once: publish this folder, set `RELEASE`, push. `RELEASES.sha256`, `DEBS`, `EXTRAS`

@@ -33,7 +33,7 @@ A project's own AGENTS.md comes on top of this and wins where they differ.
 
 ## Ask first
 - `rm -rf`, `git reset --hard`, `git push` (any), `git push --force`, dropping tables, deleting from S3, and changing files outside the project.
-- Never read or print secrets: `~/.passage`, tokens, `.env` files, `$TWENTYY_LLM_KEY`.
+- Never read or print secrets: `~/.config/twentyy/secrets.env`, tokens, `.env` files, `$TWENTYY_LLM_KEY`.
 
 ## Questions
 - If the task can be read two ways and the result would differ, ask one short question first. Otherwise go ahead and state your assumption.

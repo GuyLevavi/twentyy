@@ -103,9 +103,6 @@ with pkgs;
   local.openCodeReview
   bubblewrap
 
-  # credentials
-  passage
-  age
 
   # data
   sqlite

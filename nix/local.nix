@@ -163,12 +163,8 @@ in
       "--theme tokyo-night"
       "--set-default"
       "PYTHON_KEYRING_BACKEND"
-      "keyring_passage.Keyring"
+      "keyring.backends.null.Keyring"
     ];
-    postInstall = (old.postInstall or "") + ''
-      install -m644 ${./keyring_passage.py} $out/${python.sitePackages}/keyring_passage.py
-      substituteInPlace $out/${python.sitePackages}/keyring_passage.py --replace-fail @age@ ${pkgs.age}/bin/age
-    '';
   });
 
   opencode = pkgs.opencode.overrideAttrs (old: {

@@ -168,6 +168,14 @@ for b in mc s5cmd; do
 done
 rm -rf "$HOME/.local/share/twentyy/extras"
 
+# Your keys, for opencode, git and twentyy update. Yours alone, never linked.
+s="$HOME/.config/twentyy/secrets.env"
+if [ ! -e "$s" ]; then
+    (umask 077; printf '%s\n' "# Yours alone (chmod 600). A pod's Kubernetes secret of the same name wins." \
+        "TWENTYY_LLM_KEY=" "GITLAB_TOKEN=" > "$s")
+fi
+chmod 600 "$s"
+
 # `git config --global` writes here when it exists, never through our link.
 [ -e "$HOME/.gitconfig" ] || : > "$HOME/.gitconfig"
 printf 'linked %s, kept %s of yours\n' "$linked" "$kept"

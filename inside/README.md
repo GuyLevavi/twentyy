@@ -47,8 +47,6 @@ history, zoxide, ssh and glab login. It never changes the old home.
 | `twentyy rollback` | goes back to the previous release (WSL) |
 | `twentyy link` | relinks the dotfiles after a `git pull` |
 | `twentyy shell nu` | changes your shell: `fish` (default), `nu`, `xonsh` or `bash` |
-| `twentyy passage-init` | creates your password store, once |
-| `twentyy secret NAME` | a stored secret: on WSL its passphrase is asked once, ever; in pods once per 8 hours |
 | `twentyy pids` | what is using the pod's process budget |
 
 ## Your own settings
@@ -70,15 +68,17 @@ Your git name and email go in `~/.gitconfig`:
 ## Pushing to GitLab
 
 git never asks for a password in the terminal. On WSL it uses the login your Windows clone
-already made (Git for Windows' credential manager). Anywhere else, and in pods, store a
-GitLab token once (scopes `read_repository`, `write_repository`):
+already made (Git for Windows' credential manager). Anywhere else, put a GitLab token
+(scopes `read_repository`, `write_repository`) in `~/.config/twentyy/secrets.env`, which only
+you can read. opencode's key goes there too:
 
 ```sh
-twentyy passage-init                 # once: your password store
-passage insert git/<gitlab host>     # paste the token
+GITLAB_TOKEN=glpat-...
+TWENTYY_LLM_KEY=...
 ```
 
-git asks for the store's passphrase once per 8 hours.
+In a pod everyone is the same user on a shared disk, so ask for these as a Kubernetes secret
+on the pod (same names) instead: then nothing is stored on the PVC.
 
 ## When something breaks
 

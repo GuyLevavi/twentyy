@@ -80,42 +80,23 @@ has "git (reaches the server, no TLS error)" 'not found|not a git|repository' ba
 t "public roots are still there" bash -c '[ "$(grep -c BEGIN ~/.config/twentyy/ca-bundle.crt)" -gt 100 ]'
 kill $SRV; cd ~; $REPO/libexec/link >/dev/null
 
-echo "── passage, for real (typed passphrase)"
-tmux -L p -f /dev/null new-session -d -x 120 -y 30 -s p 'HISTFILE= bash --norc'
-pw='correct horse'
-key() { tmux -L p send-keys -t p -l -- "$1"; tmux -L p send-keys -t p Enter; sleep "${2:-1}"; }
-scr() { tmux -L p capture-pane -p -t p; }
-key 'twentyy passage-init' 2; key "$pw" 2; key "$pw" 4
-t "the key is encrypted" grep -aqE '^(age-encryption.org/|-----BEGIN AGE)' .passage/identities
-t "0700" test "$(stat -c %a .passage)$(stat -c %a .passage/store)" = 700700
-key 'clear; passage insert -m git/gitlab.example' 1; tmux -L p send-keys -t p -l 'tok-123'; tmux -L p send-keys -t p Enter C-d; sleep 2
-t "insert needs no passphrase" test -s .passage/store/git/gitlab.example.age
-key 'clear; passage show git/gitlab.example' 2; key "$pw" 4
-if scr | grep -q '^tok-123'; then ok "show asks for it and decrypts"; else bad "show asks for it and decrypts" "$(scr)"; fi
-key 'clear; printf "protocol=https\nhost=gitlab.example\n\n" | git credential fill' 2; key "$pw" 4
-if scr | grep -q 'username=oauth2' && scr | grep -q 'password=tok-123'; then ok "git gets the token from passage"; else bad "git gets the token from passage" "$(scr)"; fi
-key 'clear; printf "protocol=https\nhost=gitlab.example\nusername=oauth2\npassword=tok-123\n\n" | git credential approve' 2
-key 'clear; printf "protocol=https\nhost=gitlab.example\n\n" | git credential fill' 3
-if scr | grep -q 'password=tok-123'; then ok "the second time comes from memory"; else bad "the second time comes from memory" "$(scr)"; fi
-t "a host with no entry is not asked about" bash -c '[ -z "$(printf "host=other.example\n\n" | git-credential-passage get)" ]'
-sqlite3 -batch x.db 'create table t(a); insert into t values(7);'
-key 'clear; printf "dbpw\n" | sqlit connections add postgresql --name pg --server 127.0.0.1 --port 1 --database d --username u --password-stdin; clear' 5
-key 'clear; sqlit query -c pg -q "select 1"' 3; key "$pw" 8
-if scr | grep -qi refused; then ok "sqlit asks for the passphrase and uses the saved password"; else bad "sqlit asks for the passphrase and uses the saved password" "$(scr)"; fi
-key 'clear; passage insert -m llm/key' 1; tmux -L p send-keys -t p -l 'llm-secret'; tmux -L p send-keys -t p Enter C-d; sleep 2
-key 'clear; twentyy secret llm/key' 2; key "$pw" 4; key 'clear; twentyy secret llm/key' 3
-if scr | grep -q '^llm-secret'; then ok "twentyy secret asks once, then answers from memory"; else bad "twentyy secret asks once, then answers from memory" "$(scr)"; fi
+echo "── keys in secrets.env"
 cp -r $REPO repo3; mkdir -p repo3/local
+echo 'GITLAB_API=https://gitlab.example/api/v4' > repo3/local/ci.env
 printf '{"model":"p/m","provider":{"p":{"npm":"@ai-sdk/openai-compatible","options":{"apiKey":"{env:TWENTYY_LLM_KEY}","baseURL":"http://127.0.0.1:9/v1"},"models":{"m":{"name":"m"}}}},"enabled_providers":["p"]}' > repo3/local/opencode.json
 repo3/libexec/link >/dev/null
-key 'clear; opencode debug config > oc.json; wc -c oc.json' 12
-if grep -q llm-secret oc.json && grep -q tombi oc.json; then ok "opencode gets the inner provider and its key, merged with ours"; else bad "opencode gets the inner provider and its key, merged with ours" "$(head -c 600 oc.json; scr)"; fi
-mv oc.json /tmp/oc.json; $REPO/libexec/link >/dev/null
-tmux -L p kill-server
+t "link makes it, 0600" test "$(stat -c %a ~/.config/twentyy/secrets.env)" = 600
+printf 'TWENTYY_LLM_KEY=llm-secret\nGITLAB_TOKEN=tok-123\n' > ~/.config/twentyy/secrets.env
+has "git gets the token for the inner GitLab" 'password=tok-123' bash -c 'printf "protocol=https\nhost=gitlab.example\n\n" | repo3/bin/git-credential-twentyy get'
+t "and for no other host" bash -c '! printf "protocol=https\nhost=other.example\n\n" | repo3/bin/git-credential-twentyy get 2>/dev/null | grep -q password'
+has "a pod's secret wins over the file" 'password=from-k8s' bash -c 'printf "host=gitlab.example\n\n" | GITLAB_TOKEN=from-k8s repo3/bin/git-credential-twentyy get'
+opencode debug config > oc.json 2>/dev/null
+if grep -q llm-secret oc.json && grep -q tombi oc.json; then ok "opencode gets the inner provider and its key, merged with ours"; else bad "opencode gets the inner provider and its key, merged with ours" "$(head -c 600 oc.json)"; fi
+rm -f oc.json
 openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/x.key -out repo3/local/ca-bundle.crt -subj '/CN=Soon Gone' -days 12 2>/dev/null
 has "doctor warns of a CA about to expire" 'Soon Gone.*expires' repo3/libexec/doctor
 t "doctor is happy with it" twentyy doctor --offline
-t "no secret in clear on the PVC" bash -c '! grep -rqaE "tok-123|dbpw|llm-secret" /data/guy --include=* --exclude=*.sock 2>/dev/null'
+$REPO/libexec/link >/dev/null
 
 echo "── moving from twentyx"
 O=/data/guy
