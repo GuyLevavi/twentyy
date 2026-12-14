@@ -8,6 +8,8 @@ REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 CUR=/opt/twentyy/current
 STATE="$HOME/.local/state/twentyy"
 mkdir -p "$STATE" "$HOME/.config/twentyy"
+# atuin 18.2x keeps history in ~/.atuin/data unless this exists, as twentyx's did (import).
+[ -e "$HOME/.atuin/data" ] || mkdir -p "$HOME/.local/share/atuin"
 linked=0 kept=0
 
 # Dotfiles name /opt/twentyy/repo. In a pod that is the repo; on WSL it points at

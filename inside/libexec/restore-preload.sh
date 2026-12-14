@@ -8,6 +8,7 @@
 #
 # No-op unless a stash exists, and idempotent under nesting.
 
-if [ -n "${PRELOAD_ORIGINAL:-}" ]; then
+# Not for nixpkgs' opencode wrapper, itself a bash script, which execs opencode.
+if [ -n "${PRELOAD_ORIGINAL:-}" ] && [ "$0" != /opt/twentyy/current/bin/opencode ]; then
     export LD_PRELOAD="$PRELOAD_ORIGINAL"
 fi

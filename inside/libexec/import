@@ -17,11 +17,14 @@ tmp="$(mktemp -d)"
 for db in .local/share/atuin/history.db .local/share/opencode/opencode-stable.db .local/share/opencode/opencode.db; do
     [ -f "$old/$db" ] || continue
     for x in "" -wal; do [ ! -f "$old/$db$x" ] || cp "$old/$db$x" "$tmp/db$x"; done
-    if [ ! -e "$HOME/$db" ]; then
-        mkdir -p "$(dirname "$HOME/$db")"
-        sqlite3 "$tmp/db" ".backup '$HOME/$db'" && echo "copied $db"
+    to="$HOME/$db"
+    # Where a newer atuin started its own history.
+    [ "${db##*/}" != history.db ] || [ ! -d "$HOME/.atuin/data" ] || to="$HOME/.atuin/data/history.db"
+    if [ ! -e "$to" ]; then
+        mkdir -p "$(dirname "$to")"
+        sqlite3 "$tmp/db" ".backup '$to'" && echo "copied $db"
     elif [ "${db##*/}" = history.db ]; then
-        sqlite3 "$HOME/$db" "attach '$tmp/db' as o; insert or ignore into main.history select * from o.history; select 'merged ' || changes() || ' lines of atuin history';" \
+        sqlite3 "$to" "attach '$tmp/db' as o; insert or ignore into main.history select * from o.history; select 'merged ' || changes() || ' lines of atuin history';" \
             || echo "could not merge atuin history (a different version?)"
     fi
     sqlite3 "$tmp/db" 'pragma wal_checkpoint(truncate); pragma journal_mode=delete;' >/dev/null

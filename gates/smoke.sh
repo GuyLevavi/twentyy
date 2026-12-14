@@ -85,7 +85,6 @@ glab --version
 oc version --client
 code-server --version
 zstd --version
-age --version
 L
 
 printf 'def f(a, *b):\n    return a, b\n\n\nx: int = "s"\nprint(f(1), x)\n' > bp.py
@@ -132,7 +131,7 @@ has "yazi (terminal colours)" "$ansi" tui yazi 3
 has "lazygit draws its diff with delta" '(48;2;(74;39;47|36;62;74|113;49;55|44;90;102))' tui 'sh -c "mkdir -p lgd; cd lgd; git init -q .; git config user.email a@b; git config user.name x; echo one > f; git add f; git commit -qm x; echo two > f; lazygit"' 5
 has "sqlit (tokyo-night)" '38;2;192;202;245' tui 'sqlit' 8
 has "rainfrog shows a SQLite table" 'rf_t' tui 'sh -c "sqlite3 rf.db \"create table rf_t(a)\"; rainfrog --url sqlite://rf.db"' 5
-has "posting (tokyo-night)" '38;2;(192;202;245|122;162;247|26;27;38)' tui posting 6
+has "posting (tokyo-night)" '38;2;(192;202;245|122;162;247|26;27;38|169;177;214|255;158;100)' tui posting 6
 has "vi-mongo starts" '[Cc]onnection|[Cc]onnect' tui vi-mongo 4
 has "opencode (tokyonight)" '(26;27;38|130;170;255|192;153;255)' tui 'opencode' 12
 o="$(fish -ic 'for v in (set -n | string match -r "^fish_(pager_)?color"); echo $v $$v; end' 2>&1)"

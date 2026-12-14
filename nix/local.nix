@@ -163,8 +163,11 @@ in
       "--theme tokyo-night"
       "--set-default"
       "PYTHON_KEYRING_BACKEND"
-      "keyring.backends.null.Keyring"
+      "keyring_none.Keyring"
     ];
+    postInstall = (old.postInstall or "") + ''
+      install -m644 ${./keyring_none.py} $out/${python.sitePackages}/keyring_none.py
+    '';
   });
 
   opencode = pkgs.opencode.overrideAttrs (old: {

@@ -91,8 +91,13 @@ has "git gets the token for the inner GitLab" 'password=tok-123' bash -c 'printf
 t "and for no other host" bash -c '! printf "protocol=https\nhost=other.example\n\n" | repo3/bin/git-credential-twentyy get 2>/dev/null | grep -q password'
 has "a pod's secret wins over the file" 'password=from-k8s' bash -c 'printf "host=gitlab.example\n\n" | GITLAB_TOKEN=from-k8s repo3/bin/git-credential-twentyy get'
 opencode debug config > oc.json 2>/dev/null
-if grep -q llm-secret oc.json && grep -q tombi oc.json; then ok "opencode gets the inner provider and its key, merged with ours"; else bad "opencode gets the inner provider and its key, merged with ours" "$(head -c 600 oc.json)"; fi
+if grep -q '"p"' oc.json && grep -q tombi oc.json; then ok "opencode gets the inner provider, merged with ours"; else bad "opencode gets the inner provider, merged with ours" "$(head -c 600 oc.json)"; fi
 rm -f oc.json
+# debug config prints every apiKey as ***, so look at what the process was given.
+env -u TWENTYY_LLM_KEY opencode debug wait >/dev/null 2>&1 & ocp=$!
+sleep 3
+has "and its key from secrets.env" '^TWENTYY_LLM_KEY=llm-secret$' bash -c "tr '\\0' '\\n' < /proc/$ocp/environ"
+kill $ocp 2>/dev/null
 openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/x.key -out repo3/local/ca-bundle.crt -subj '/CN=Soon Gone' -days 12 2>/dev/null
 has "doctor warns of a CA about to expire" 'Soon Gone.*expires' repo3/libexec/doctor
 t "doctor is happy with it" twentyy doctor --offline
@@ -113,6 +118,7 @@ t "the old home is untouched" test "$before" = "$(cd $O && find . -path ./twenty
 t "again: nothing is overwritten" bash -c 'echo mine > .ssh/id; twentyy import >/dev/null; grep -q mine .ssh/id'
 
 echo "── requests"
+sqlite3 -batch x.db 'create table t(a); insert into t values(7);'
 has sqlitedump 'INSERT INTO t VALUES\(7\)' sqlitedump x.db
 for b in psql pg_dump pg_dumpall pg_restore createdb dropdb; do t "$b runs" $b --version; done
 has pg_isready 'no response' pg_isready -U x -h 127.0.0.1 -p 1
