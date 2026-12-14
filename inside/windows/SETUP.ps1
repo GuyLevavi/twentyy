@@ -145,15 +145,11 @@ function Get-Kit {
     $site = Read-Site
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $tar = "windows-$n.tar"
-    Get-Package $site "$($site.PACKAGE)-windows" $n "SHA256SUMS" (Join-Path $dir "SHA256SUMS")
-    $want = @(Get-Content (Join-Path $dir "SHA256SUMS") | ForEach-Object { if ($_ -match "^([0-9a-f]{64}) [ *]$([regex]::Escape($tar))$") { $Matches[1] } })[0]
-    if (-not $want) { throw "SHA256SUMS of the kit does not name $tar" }
     $t = Join-Path $dir $tar
-    if (-not ((Test-Path $t) -and (Get-FileHash $t).Hash -eq $want)) { Get-Package $site "$($site.PACKAGE)-windows" $n $tar $t }
-    if ((Get-FileHash $t).Hash -ne $want) { throw "$tar arrived damaged: run this again" }
+    Get-Package $site "$($site.PACKAGE)-windows" $n $tar $t
     if (Test-Path $kit) { Remove-Item -Recurse -Force $kit }
     & tar.exe -xf $t -C $dir
-    if ($LASTEXITCODE -ne 0) { throw "cannot unpack $tar" }
+    if ($LASTEXITCODE -ne 0) { Remove-Item -Force $t; throw "$tar arrived damaged: run this again" }
     Remove-Item -Force $t
     Set-Content -Path (Join-Path $dir "complete") -Value $n
     Did "the kit $n in $dir"

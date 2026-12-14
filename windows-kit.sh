@@ -12,5 +12,4 @@ cat > "$out/README.txt" <<R
 Inside: ./publish.sh on this folder, as reassemble.sh made it.
 Then on any Windows PC: clone the inner repo and run setup.cmd in it.
 R
-(cd "$out" && sha256sum -- * > ../kit.tmp && mv ../kit.tmp SHA256SUMS)
 ./split.sh "$out" "$out-b64"
