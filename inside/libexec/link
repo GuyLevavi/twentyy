@@ -162,6 +162,12 @@ mkdir -p "$NU"
 "$CUR/bin/carapace" _carapace nushell > "$NU/carapace.nu"
 "$CUR/bin/zoxide" init nushell > "$NU/zoxide.nu"
 
+# 0.1.1's `twentyy extras` linked these; the release has them now.
+for b in mc s5cmd; do
+    case "$(readlink "$HOME/.local/bin/$b" 2>/dev/null)" in "$HOME"/.local/share/twentyy/extras/*) rm "$HOME/.local/bin/$b" ;; esac
+done
+rm -rf "$HOME/.local/share/twentyy/extras"
+
 # `git config --global` writes here when it exists, never through our link.
 [ -e "$HOME/.gitconfig" ] || : > "$HOME/.gitconfig"
 printf 'linked %s, kept %s of yours\n' "$linked" "$kept"

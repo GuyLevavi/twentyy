@@ -6,20 +6,34 @@
 #   twentyy rollback [VERSION]    point `current` at another installed release
 set -euo pipefail
 R=/opt/twentyy
-HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 say() { printf '\033[36m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 # sudo relays its stdin through a pty; from wsl.exe that can outlive the command.
 root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@" </dev/null; fi; }
-relink() {
-    local repo
-    repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-    [ ! -x "$repo/libexec/link" ] || "$repo/libexec/link"
-}
+relink() { [ ! -x "$REPO/libexec/link" ] || "$REPO/libexec/link"; }
 whole() { # VERSION: everything its list names is there
     [ -s "$R/releases/$1/store-paths" ] || return 1
     local p
     while IFS= read -r p; do [ -e "$p" ] || return 1; done < "$R/releases/$1/store-paths"
+}
+debs() { # podman and its setuid helpers, which Nix cannot give a WSL distro
+    [ -f "$dir/debs.tar" ] && grep -qi microsoft /proc/sys/kernel/osrelease || return 0
+    local want missing='' p d=/var/cache/twentyy-debs/$v
+    want="$(tar -xOf "$dir/debs.tar" ./LIST)"
+    for p in $want; do dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"; done
+    [ -n "$missing" ] || return 0
+    root mkdir -p "$d"
+    root tar -xf "$dir/debs.tar" -C "$d"
+    root chmod -R a+rX "$d" # apt reads it as _apt
+    local list=/etc/apt/sources.list.d/twentyy-debs.list
+    echo "deb [trusted=yes] file:$d ./" | root tee "$list" >/dev/null
+    # Only ours: the public mirrors are out of reach and would only time out.
+    local o=(-o "Dir::Etc::sourcelist=$list" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0)
+    say "installing$missing"
+    root apt-get "${o[@]}" update -qq --error-on=any
+    # shellcheck disable=SC2086
+    root env DEBIAN_FRONTEND=noninteractive apt-get "${o[@]}" install -yq --no-install-recommends $missing
 }
 
 case "${1:-}" in
@@ -35,19 +49,20 @@ case "${1:-}" in
         say "current is $v (was ${now:-nothing})"
         relink
         exit ;;
-    --from) dir="${2:?usage: twentyy update --from DIR}" ;;
+    --from) dir="$(realpath "${2:?usage: twentyy update --from DIR}")" ;;
     -*) sed -n '4,6s/^# *//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
     *)
-        repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-        [ -r "$repo/local/ci.env" ] || die "no $repo/local/ci.env; or use --from DIR"
+        [ -r "$REPO/local/ci.env" ] || die "no $REPO/local/ci.env; or use --from DIR"
         while IFS='=' read -r k val; do
             [[ "$k" =~ ^[A-Z_]+$ ]] && printf -v "$k" '%s' "$val"
-        done < "$repo/local/ci.env"
+        done < "$REPO/local/ci.env"
         # shellcheck source=/dev/null
         [ ! -r "$HOME/.config/twentyy/env" ] || . "$HOME/.config/twentyy/env"
+        [ ! -r "$REPO/local/ca-bundle.crt" ] || export CURL_CA_BUNDLE="$REPO/local/ca-bundle.crt"
         token="${GITLAB_TOKEN:-$(glab auth token 2>/dev/null || true)}"
         cfg="$(mktemp)"
         chmod 600 "$cfg"
+        trap 'rm -f "$cfg"' EXIT
         [ -z "$token" ] || printf 'header = "PRIVATE-TOKEN: %s"\n' "$token" > "$cfg"
         get() { curl -fsSL --retry 3 --connect-timeout 20 -K "$cfg" "$@"; }
         u="$GITLAB_API/projects/$PROJECT_ID"
@@ -60,11 +75,15 @@ case "${1:-}" in
         dir="${XDG_CACHE_HOME:-$HOME/.cache}/twentyy-release/$want"
         mkdir -p "$dir"
         say "release $want"
-        for f in SHA256SUMS MANIFEST "twentyy-$want.tar.gz"; do
-            if [ "$f" != SHA256SUMS ] && [ -f "$dir/$f" ] && (cd "$dir" && grep "  $f\$" SHA256SUMS | sha256sum -c --quiet 2>/dev/null); then continue; fi
-            get -o "$dir/$f" "$u/packages/generic/$PACKAGE/$want/$f" || die "cannot fetch $f of $want"
+        files="MANIFEST debs.tar"
+        # Installed already: only what may still be missing (debs).
+        whole "$want" && [ "$(readlink "$R/current")" = "releases/$want" ] || files="$files twentyy-$want.tar.gz"
+        for f in $files; do
+            [ ! -f "$dir/$f" ] || continue
+            # A release before 0.2.0 has no debs.tar.
+            get -o "$dir/$f.part" "$u/packages/generic/$PACKAGE/$want/$f" || [ "$f" = debs.tar ] || die "cannot fetch $f of $want"
+            [ ! -f "$dir/$f.part" ] || mv "$dir/$f.part" "$dir/$f"
         done
-        : > "$cfg"
         ;;
 esac
 
@@ -72,38 +91,27 @@ esac
 if [ -e /etc/NIXOS ] || [ -e /nix/var/nix/db ]; then
     die "this distro has Nix of its own (twentyx's?): install twentyy in its own distro"
 fi
-cd "$dir"
-[ -f MANIFEST ] && [ -f SHA256SUMS ] || die "$dir is not a release folder"
-v="$(sed -n 's/^VERSION=//p' MANIFEST)"
-tar="twentyy-$v.tar.gz"
-[[ "$v" =~ ^[0-9A-Za-z.-]+$ ]] && [ -f "$tar" ] || die "no $tar in $dir"
-say "checking $tar"
-# The rest of the folder must match exactly; the .gz may be gzipped again on the
-# way (delta's apply.sh), so the tar inside it is what is pinned.
-grep -v "  $tar\$" SHA256SUMS | sha256sum -c --quiet --ignore-missing || die "the folder is damaged: run reassemble.sh again"
-if ! grep "  $tar\$" SHA256SUMS | sha256sum -c --quiet --status; then
-    listed="$(sed -n "s/  $tar\$//p" SHA256SUMS)" got="$(sha256sum "$tar" | cut -d' ' -f1)"
-    pin="$(sed -n 's/^TAR_SHA256=//p' MANIFEST)"
-    [ -n "$pin" ] || pin="$(sed -n "s/  twentyy-$v.tar\$//p" "$HERE/../RELEASES.sha256" 2>/dev/null | head -n 1 || true)"
-    printf '%s: SHA256SUMS says %s\n%*s  the file is %s\n' "$tar" "${listed:-nothing}" ${#tar} '' "$got" >&2
-    [ -n "$pin" ] || die "and no pin for the tar inside it (RELEASES.sha256): delete $dir/$tar and run this again"
-    say "checking the tar inside it against the pin (a minute or two)"
-    [ "$(gzip -dc "$tar" | sha256sum | cut -d' ' -f1)" = "$pin" ] || { rm -f "$tar"; die "the tar inside is not $v's either: it was deleted, run this again"; }
-    say "the tar inside is $v's: only its gzip differs"
-fi
+[ -f "$dir/MANIFEST" ] || die "$dir is not a release folder"
+v="$(sed -n 's/^VERSION=//p' "$dir/MANIFEST")"
+tar="$dir/twentyy-$v.tar.gz"
+[[ "$v" =~ ^[0-9A-Za-z.-]+$ ]] || die "$dir/MANIFEST names no version"
 if whole "$v" && [ "$(readlink "$R/current")" = "releases/$v" ]; then
     say "$v is already installed"
 else
+    [ -f "$tar" ] || die "no twentyy-$v.tar.gz in $dir"
     need=$(($(stat -c %s "$tar") * 4 / 1024)) free="$(df -Pk / | awk 'NR == 2 { print $4 }')"
     [ "$free" -gt "$need" ] || die "needs about $((need / 1048576)) GB free on /, there are $((free / 1048576))"
     say "unpacking $v: several minutes, a line per GB"
-    # Everything first, `current` only once all of it is there.
-    root tar -xzf "$tar" -C / --exclude=opt/twentyy/current --checkpoint=100000 --checkpoint-action=echo='%T'
-    say "checking what was unpacked"
+    # Everything first, `current` only once all of it is there. gzip's own CRC
+    # catches a damaged download.
+    root tar -xzf "$tar" -C / --exclude=opt/twentyy/current --checkpoint=100000 --checkpoint-action=echo='%T' \
+        || { [ "${1:-}" = --from ] && die "$tar is damaged; current was not changed. Run reassemble.sh again"
+             rm -f "$tar"; die "$tar arrived damaged; current was not changed. Run this again"; }
     whole "$v" || die "unpacking $v left something out; current was not changed"
     root ln -sfn "releases/$v" "$R/current"
     root touch "$R/releases/$v"
 fi
 say "current is $v"
+debs
 relink
-[ -x "$(dirname "${BASH_SOURCE[0]}")/link" ] || say "next: git clone -b main inside.bundle ~/twentyy, then ~/twentyy/bin/twentyy link"
+[ -x "$REPO/libexec/link" ] || say "next: git clone -b main inside.bundle ~/twentyy, then ~/twentyy/bin/twentyy link"

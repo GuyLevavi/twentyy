@@ -180,6 +180,30 @@ in
 
   openCodeReview = pkgs.callPackage ./open-code-review.nix { };
 
+  # MinIO's client; nixpkgs dropped it once upstream stopped cutting releases.
+  mc = pkgs.buildGoModule {
+    pname = "mc";
+    version = "2025-11-06T16-25-29Z";
+    src = pkgs.fetchFromGitHub {
+      owner = "minio";
+      repo = "mc";
+      rev = "77f82e18b5401a65958f1619df6ebb994634bd88";
+      hash = "sha256-wfnW8cF4S6FuC7zI3HNlXjQiMcIVzuLgIl6bABcp9FA=";
+    };
+    vendorHash = "sha256-dSnAJ0n/wrX/EVFc79J3297Q6RjKtQX4TV1HpGMlzBg=";
+    subPackages = [ "." ];
+    env.CGO_ENABLED = "0";
+    ldflags = [
+      "-s"
+      "-w"
+      "-X github.com/minio/mc/cmd.Version=2025-11-06T16:25:29Z"
+      "-X github.com/minio/mc/cmd.ReleaseTag=RELEASE.2025-11-06T16-25-29Z"
+      "-X github.com/minio/mc/cmd.CommitID=77f82e18b5401a65958f1619df6ebb994634bd88"
+    ];
+    doCheck = false;
+    meta.mainProgram = "mc";
+  };
+
   # pip source builds need a backend; with no index there is nowhere to get one.
   wheelhouse = pkgs.linkFarm "wheelhouse" (
     # `uv pip install ipykernel` in a venv, offline, for the same Pythons.

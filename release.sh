@@ -40,14 +40,13 @@ SOURCE_REV=$rev
 INSIDE_REV=$inner
 NIXPKGS_REV=$(jq -r .nodes.nixpkgs.locked.rev flake.lock)
 VSCODE=$(sed -n 's/^  version = "\(.*\)";/\1/p' nix/vscode.nix | head -1)
-TAR_SHA256=$(gzip -dc build-tar | sha256sum | cut -d' ' -f1)
 STORE_PATHS=$(nix build .#tarball.closure --no-link --print-out-paths | sed 's|$|/store-paths|' | xargs wc -l | cut -d' ' -f1)
 M
 awk -v v="## $v" '$0 == v {p=1} /^## / && $0 != v {p=0} p' NOTES.md > "$out.tmp/NOTES.md"
 cp inside/libexec/update "$out.tmp/install.sh"
 cp "$(nix build .#crane --no-link --print-out-paths | grep -v -- -man | head -1)/bin/crane" "$out.tmp/crane"
 chmod 755 "$out.tmp/crane"
-(cd "$out.tmp" && sha256sum -- * > ../SHA256SUMS.tmp && mv ../SHA256SUMS.tmp SHA256SUMS)
+./debs.sh "$out.tmp"
 mv "$out.tmp" "$out"
 ./split.sh "$out" "$out-b64"
 { ./gates/release.sh "$out" && ./gates/ci.sh "$out"; } || die "the release folder failed its own gate: do not carry it"
