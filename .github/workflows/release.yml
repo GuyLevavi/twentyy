@@ -48,7 +48,8 @@ jobs:
           ./release.sh
       - name: Build times and the sqlit size question
         if: ${{ always() }}
-        run: ./ci/build-report.sh
+        continue-on-error: true
+        run: ./ci/report-builds.sh
       - name: Attach the parts to a draft release
         if: ${{ inputs.release }}
         env:
