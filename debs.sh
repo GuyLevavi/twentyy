@@ -13,19 +13,15 @@ mkdir -p dist
 k="$(cat inside/windows/KIT)" img="localhost/twentyy-ubuntu-kit:$k"
 work="$(mktemp -d "$PWD/dist/.debs.XXXX")"
 trap 'rm -rf "$work"' EXIT
-# The Ubuntu image of the kit that shipped, not a rebuild: the kit's WezTerm is
-# a moving nightly, so rebuilding it fails once that asset moves.
+# The kit's own Ubuntu rootfs (the same pinned file), not a newer one.
 if ! podman image exists "$img"; then
-    kt="dist/windows-$k/windows-$k.tar"
-    [ -f "$kt" ] || { echo "debs.sh: needs $kt (the shipped Windows kit)" >&2; exit 1; }
-    tar -C "$work" -xf "$kt" --wildcards 'windows/ubuntu-*.wsl'
+    wsl="$(nix build .#ubuntu-rootfs --no-link --print-out-paths)"
     # Every file owned by root: rootless podman with no subuid range cannot
     # chown to the image's other ids (shadow's 42). Same as gates/ci.sh does.
     nix shell nixpkgs#libarchive -c bsdtar -cf "$work/root.tar" --uid 0 --gid 0 \
-        --uname root --gname root @"$(echo "$work"/windows/ubuntu-*.wsl)"
+        --uname root --gname root @"$wsl"
     podman import --signature-policy pod/policy.json "$work/root.tar" "$img"
     rm -f "$work/root.tar"
-    rm -rf "$work/windows"
 fi
 # Resolve on the pristine image, so the bundle holds every upgrade those
 # packages pull in; dpkg-dev only afterwards, or its own deps would go missing.

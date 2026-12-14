@@ -68,6 +68,7 @@
         vscode-desktop = vscode.desktopRemote;
         vscode-server = vscode.server;
         windows-kit = pkgsVscode.callPackage ./nix/windows.nix { inherit vscode; };
+        ubuntu-rootfs = self.packages.${system}.windows-kit.rootfs;
         # opt/twentyy/releases/<ver> as a store path.
         release = pkgs.callPackage ./nix/release.nix {
           inherit packages nvim version vscode;

@@ -1,5 +1,5 @@
 # Each prompt: a venv whose bin/ fell off PATH goes back on, a venv made on
-# another machine (twentyx's /nix/store Python) is named, and a CA bundle path
+# another machine (twentyx's Nix Python) is named, and a CA bundle path
 # that does not exist here (twentyx's /var/lib/airgap-env) becomes ours.
 status is-interactive; or exit
 function __twentyy_python --on-event fish_prompt

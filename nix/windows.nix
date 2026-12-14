@@ -14,6 +14,15 @@
 let
   # Raise inside/windows/KIT with any pin below.
   kitVersion = lib.fileContents ../inside/windows/KIT;
+  # Also what debs.sh resolves the podman debs against.
+  rootfs = fetchurl {
+    name = "ubuntu-24.04.5-wsl-amd64.wsl";
+    urls = [
+      "https://releases.ubuntu.com/24.04/ubuntu-24.04.5-wsl-amd64.wsl"
+      "https://old-releases.ubuntu.com/releases/24.04/ubuntu-24.04.5-wsl-amd64.wsl"
+    ];
+    hash = "sha256-u0FdgkgixLh4Elcpr0UaXRj7E9HPXL7Zpzk61krGA54=";
+  };
   installers = [
     (fetchurl {
       name = "VSCodeUserSetup-x64-${vscode.version}.exe";
@@ -36,11 +45,7 @@ let
       url = "https://download.visualstudio.microsoft.com/download/pr/e9604e21-4b79-4096-a4b3-1b63d4b55b4d/CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B/VC_redist.x64.exe";
       hash = "sha256-zA/w6x3D9RiK5jAPrvMr9b7rpL3W6ORFqRhAcglrcTs=";
     })
-    (fetchurl {
-      name = "ubuntu-24.04.5-wsl-amd64.wsl";
-      url = "https://releases.ubuntu.com/24.04/ubuntu-24.04.5-wsl-amd64.wsl";
-      hash = "sha256-u0FdgkgixLh4Elcpr0UaXRj7E9HPXL7Zpzk61krGA54=";
-    })
+    rootfs
   ];
   # The client's own: everything else is built into the servers.
   vsix = with pkgs.vscode-extensions; [
@@ -49,7 +54,7 @@ let
     enkia.tokyo-night
   ];
 in
-runCommand "twentyy-windows-kit-${kitVersion}" { } ''
+runCommand "twentyy-windows-kit-${kitVersion}" { passthru = { inherit rootfs; }; } ''
   mkdir -p $out/fonts $out/vsix
   ${lib.concatMapStrings (i: "cp ${i} $out/${i.name}\n") installers}
   ${lib.concatMapStrings (e: "cp ${e.src} $out/vsix/${e.vscodeExtUniqueId}-${e.version}.vsix\n") vsix}
