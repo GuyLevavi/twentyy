@@ -37,6 +37,23 @@ eval "$(zoxide init bash)"
 eval "$(atuin init bash)"
 export DIRENV_LOG_FORMAT=""
 eval "$(direnv hook bash)"
+# As conf.d/python.fish: a venv's bin/ back on PATH, a dead venv named, a CA path from elsewhere replaced.
+__twentyy_python() {
+    local v
+    if [ -r "${TWENTYY_CA:-}" ]; then
+        for v in SSL_CERT_FILE REQUESTS_CA_BUNDLE CURL_CA_BUNDLE PIP_CERT GIT_SSL_CAINFO NODE_EXTRA_CA_CERTS; do
+            [ -z "${!v:-}" ] || [ -r "${!v}" ] || export "$v=$TWENTYY_CA"
+        done
+    fi
+    [ -n "${VIRTUAL_ENV:-}" ] || return 0
+    if [ ! -x "$VIRTUAL_ENV/bin/python" ]; then
+        [ "${__twentyy_venv_said:-}" = "$VIRTUAL_ENV" ] || echo "$VIRTUAL_ENV has no working python (made on another machine?): deactivate; rm -rf $VIRTUAL_ENV; uv sync" >&2
+        __twentyy_venv_said=$VIRTUAL_ENV
+    else
+        case ":$PATH:" in *":$VIRTUAL_ENV/bin:"*) ;; *) export PATH="$VIRTUAL_ENV/bin:$PATH" ;; esac
+    fi
+}
+PROMPT_COMMAND="__twentyy_python${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
 source <(carapace _carapace bash)
 # bash-preexec otherwise installs itself one command late.
 __bp_install

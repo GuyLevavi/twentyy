@@ -8,6 +8,12 @@
   what to resend as `RESEND <file> 3 17-19`.
 - nixpkgs of 2026-12-09, workmux and opencode's skills of 2026-12-13. VS Code stays 1.115.0,
   so the Windows kit stays `windows-1`.
+- Python on WSL as in twentyx: `python`, `python -m venv` and pip (Ubuntu's, from the debs). An
+  active venv's `bin/` is put back on PATH at each prompt, a venv made elsewhere (twentyx's
+  /nix/store Python) is named with how to remake it, and a CA path that does not exist here
+  (twentyx's `/var/lib/airgap-env`) is replaced by ours.
+- Windows 10: setup checks for build 19044 (21H2) or later, and a failing WSL MSI leaves
+  `%TEMP%\twentyy-wsl-msi.log` and prints the step that failed.
 - Inner, once: publish this folder, set `RELEASE`, push. `RELEASES.sha256`, `DEBS`, `EXTRAS`
   and `debs.list` leave the repo with this pull.
 

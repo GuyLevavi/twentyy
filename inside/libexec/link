@@ -78,7 +78,7 @@ fi
     elif [ ! -r "$ca" ]; then
         ca="$CUR/share/ca-bundle.crt"
     fi
-    for v in SSL_CERT_FILE NIX_SSL_CERT_FILE CURL_CA_BUNDLE REQUESTS_CA_BUNDLE \
+    for v in TWENTYY_CA SSL_CERT_FILE NIX_SSL_CERT_FILE CURL_CA_BUNDLE REQUESTS_CA_BUNDLE \
         PIP_CERT GIT_SSL_CAINFO NODE_EXTRA_CA_CERTS; do
         printf 'export %s="%s"\n' "$v" "$ca"
     done

@@ -1,4 +1,4 @@
-# twentyy on a Windows 11 machine, from a clone of the inner repo. Run it as
+# twentyy on Windows 11, or 10 21H2 and later, from a clone of the inner repo. Run it as
 # yourself; run it again any time, it only does what is missing:
 #
 #   setup.cmd            in the clone, or: powershell -ExecutionPolicy Bypass -File windows\SETUP.ps1
@@ -199,10 +199,19 @@ function Stage-Features {
         Did "enabled $f"
     }
     if (-not $engine) {
+        # The MSI's WSL needs Windows 10 21H2 (19044) or later, with its updates.
+        $build = [Environment]::OSVersion.Version.Build
+        if ($build -lt 19044) { throw "Windows build $build is too old for WSL from the kit: update Windows to 21H2 (19044) or later" }
         $msi = Need-Kit "wsl.*.x64.msi"
-        $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart" -Wait -PassThru
+        $log = Join-Path $env:TEMP "twentyy-wsl-msi.log"
+        $p = Start-Process msiexec.exe -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart", "/l*v", "`"$log`"" -Wait -PassThru
         if ($p.ExitCode -eq 3010) { $script:reboot = $true }
-        elseif ($p.ExitCode -ne 0) { throw "the WSL MSI failed (exit $($p.ExitCode))" }
+        elseif ($p.ExitCode -ne 0) {
+            # MSI logs the failing action just before "Return value 3".
+            $why = Select-String -Path $log -Pattern "Return value 3" -Context 6, 0 -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($why) { $why.Context.PreContext + $why.Line | ForEach-Object { Write-Host "  $_" } }
+            throw "the WSL MSI failed (exit $($p.ExitCode)) on Windows build $build; its log: $log"
+        }
         Did "installed $(Split-Path -Leaf $msi)"
     }
 }

@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Run OUTSIDE (release.sh does). What the WSL distro needs natively, where Nix
-# cannot help: the container runtime and its setuid helpers, resolved against
+# cannot help: the container runtime and its setuid helpers, Ubuntu's Python
+# made whole, resolved against
 # the kit's own Ubuntu image, as a local apt repository in OUT/debs.tar.
 #   ./debs.sh OUT
 set -euo pipefail
 out="$(realpath "${1:?usage: debs.sh OUT}")"
 cd "$(dirname "${BASH_SOURCE[0]}")"
-list="podman uidmap passt fuse-overlayfs catatonit dbus-user-session"
+# python-is-python3, -venv, -pip: plain `python`, `python -m venv` and pip, as twentyx had.
+list="podman uidmap passt fuse-overlayfs catatonit dbus-user-session python-is-python3 python3-venv python3-pip"
 mkdir -p dist
 k="$(cat inside/windows/KIT)" img="localhost/twentyy-ubuntu-kit:$k"
 work="$(mktemp -d "$PWD/dist/.debs.XXXX")"
