@@ -36,20 +36,19 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
             max-jobs = auto
-      - uses: DeterminateSystems/magic-nix-cache-action@v13
       - name: Podman
         run: podman --version && podman info --format '{{.Host.Security.Rootless}}'
       - name: Build and the quick gates
         if: ${{ !inputs.release }}
         run: ./pod.sh build && ./pod.sh test
-      - name: Build times and the sqlit size question
-        if: ${{ always() }}
-        run: ./ci/build-report.sh
       - name: Release
         if: ${{ inputs.release }}
         run: |
           git config user.name ci && git config user.email ci@localhost
           ./release.sh
+      - name: Build times and the sqlit size question
+        if: ${{ always() }}
+        run: ./ci/build-report.sh
       - name: Attach the parts to a draft release
         if: ${{ inputs.release }}
         env:

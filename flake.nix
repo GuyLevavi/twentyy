@@ -42,7 +42,7 @@
       };
       vscode = pkgsVscode.callPackage ./nix/vscode.nix { };
       nvim = pkgs.callPackage ./nix/nvim.nix { };
-      packages = import ./nix/packages.nix { inherit pkgs vscode; } ++ [ workmux.packages.${system}.default ];
+      packages = import ./nix/packages.nix { inherit pkgs vscode; };
       local = pkgs.callPackage ./nix/local.nix { };
     in
     {

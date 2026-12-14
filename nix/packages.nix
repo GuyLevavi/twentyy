@@ -22,6 +22,7 @@ with pkgs;
   direnv
   fzf
   tmux
+  local.workmux
   tini # PID 1 in a pod
   taskset
 

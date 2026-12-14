@@ -152,6 +152,28 @@ in
 
   openCodeReview = pkgs.callPackage ./open-code-review.nix { };
 
+  # Upstream's static release binary. Its status plugin comes from the workmux
+  # flake input (release.nix): bump both to the same release.
+  workmux = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "workmux";
+    version = "0.1.287";
+    src = pkgs.fetchurl {
+      url = "https://github.com/raine/workmux/releases/download/v${finalAttrs.version}/workmux-linux-amd64.tar.gz";
+      hash = "sha256-dZBd9cvyIhPWFVD8GALex/g2xcBP6i21p+LVqIUeS6I=";
+    };
+    sourceRoot = ".";
+    nativeBuildInputs = [ pkgs.installShellFiles ];
+    dontStrip = true;
+    installPhase = ''
+      install -Dm755 workmux $out/bin/workmux
+      export HOME=$TMPDIR
+      installShellCompletion --cmd workmux \
+        --bash <($out/bin/workmux completions bash) \
+        --fish <($out/bin/workmux completions fish)
+    '';
+    meta.mainProgram = "workmux";
+  });
+
   # pip source builds need a backend; with no index there is nowhere to get one.
   wheelhouse = pkgs.linkFarm "wheelhouse" (
     # `uv pip install ipykernel` in a venv, offline, for the same Pythons.
