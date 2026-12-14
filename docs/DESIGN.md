@@ -4,7 +4,7 @@ twentyy replaces twentyx without touching it. It is a new WSL distro (`twentyy`,
 `twentyx`), a new image tag line for pods, and a new inner repo. twentyx keeps running
 until twentyy has passed in a pod and on one WSL box.
 
-Inner's answers, and what twentyy does about each, are in `docs/INNER-REPLY.md`. twentyx's WSL
+twentyx's WSL
 is NixOS-WSL; twentyy's is Ubuntu 24.04. Nothing of either is shared, and in pods twentyy has
 its own home (`/data/<user>/twentyy`), so the two can run side by side.
 
@@ -17,11 +17,11 @@ Two rules decide everything below:
 
 | | |
 |---|---|
-| Build (outside) | `./release.sh` -> one release folder: `twentyy-<ver>.tar.gz` (the full closure + `/opt/twentyy`), `inside.bundle`, `MANIFEST`, `SHA256SUMS`, `NOTES.md` |
-| Carry | the existing base64 splitting (`split.sh`, `reassemble.sh`) |
+| Build (outside) | `./release.sh` -> one release folder: `twentyy-<ver>.tar.gz` (the full closure + `/opt/twentyy`), `inside.bundle`, `MANIFEST`, `NOTES.md`, `install.sh`, `crane`, `debs.tar` |
+| Carry | `split.sh`: every file as 15 MiB parts, each gzipped on its own and base64'd; `reassemble.sh` names any part to resend |
 | Publish (inner) | `publish.sh <ver>` uploads the folder to the GitLab generic package `twentyy/<ver>/`. **The registry is the only place anything installs from.** |
 | Pods (inner CI) | per release: fetch the tar from the package, `crane append` it onto each base, and tag that `<base>+tar` image. Per push (dotfile-only pushes included): append a repo layer onto the cached `<base>+tar` image. A tar is never stacked on an older tar. |
-| WSL | `twentyy update` downloads the newest version from the package registry, untars it, relinks dotfiles |
+| WSL | `twentyy update` downloads the newest version from the package registry, untars it, installs `debs.tar` (podman and its setuid helpers) with apt, relinks dotfiles |
 | Dotfiles | plain files in the inner repo, linked by `twentyy link`. They're edited and pushed inside, or come over as git, never as a tar. |
 | Windows | clone the inner repo, run `setup.cmd`. It fetches the kit `<PACKAGE>-windows/<KIT>` and the release from the registry, and resumes by itself after the one restart. A new kit crosses only when an installer pin changes |
 
@@ -79,7 +79,7 @@ and nothing reads `session-env` out of a layer any more.
 twentyy update             # newest from the registry; or: twentyy update <ver>
 ```
 
-It downloads `twentyy-<ver>.tar.gz` and checks `SHA256SUMS`. Then
+It downloads `twentyy-<ver>.tar.gz` (HTTPS, and gzip's own CRC when it unpacks). Then
 `sudo tar -xzf ... -C /` adds the store paths and `releases/<ver>`, moving `current` last.
 Finally it runs `twentyy link`. It doesn't matter whether the box is one release behind or
 ten. `twentyy rollback` points `current` at the previous release. `twentyy gc --keep 2`
@@ -116,8 +116,7 @@ personal override would block every update.
   stays small and the next bundle merges cleanly. `twentyy add <path> [--common]` moves a
   file into your profile (or into `dotfiles/`), links it back and runs `git add`.
 - **Not chezmoi:** it copies instead of linking, so an override means `--force` or a
-  prompt. Its model is one repo per person, and in pods every user is uid 10001. See
-  docs/TOOLS.md section 1.
+  prompt. Its model is one repo per person, and in pods every user is uid 10001.
 
 ## 6. CA certificates, exactly
 
@@ -181,33 +180,12 @@ writes `wsl.conf` (`[boot] systemd=true`, `[user] default=<you>`) and installs t
 (section 6). Then it installs the release (`install.sh`), clones the inner repo and runs
 `twentyy link`. The one-off packages (section 8) are not in it yet.
 
-## 8. One-off apt bundle
+## 8. Native packages on WSL
 
-The internal Artifactory may lack a mirror, or have one with gaps, so the first transfer
-carries a small local repo built against the exact same image. The Nix layer covers the
-tools. This bundle covers what has to be native: setuid helpers, system libraries that pip
-wheels load, and compilers for sdists.
-
-Candidate list (to be trimmed by inner's answers): `sudo ca-certificates curl git openssh-client
-openssh-server uidmap fuse-overlayfs slirp4netns passt build-essential python3-dev
-pkg-config libgl1 libglib2.0-0 libsm6 libxext6 locales man-db unzip zip wslu xdg-utils`.
-
-**Ubuntu**, built outside from the same WSL image so the dependencies match:
-
-```sh
-podman import ubuntu-24.04-wsl-amd64.wsl ubuntu-wsl
-podman run --rm -v ./debs:/out ubuntu-wsl bash -c '
-  apt-get update && apt-get install -y dpkg-dev &&
-  apt-get install -y --download-only -o Dir::Cache::archives=/out <list> &&
-  cd /out && dpkg-scanpackages --multiversion . /dev/null | gzip -9 > Packages.gz'
-```
-
-Inside: `echo 'deb [trusted=yes] file:/opt/twentyy-debs ./' | sudo tee /etc/apt/sources.list.d/twentyy-local.list`,
-`apt-get update`, `apt-get install <list>`. Or upload them to an Artifactory `debian-local`
-repo with `jf rt upload "debs/*.deb" debian-local/pool/ --deb noble/main/amd64`.
-
-Security updates of the distro later need a mirror. If there isn't one, the same bundle
-gets cut again for `apt-get upgrade`, as an occasional extra release.
+Nix cannot give a WSL distro setuid helpers or a container runtime, so `debs.sh` resolves
+podman, uidmap, passt, fuse-overlayfs, catatonit and dbus-user-session against the shipped
+kit's own Ubuntu image, proves the install offline, and puts the local apt repository in the
+release as `debs.tar`. `twentyy update` installs what is missing; pods never use it.
 
 ## 9. LazyVim that cannot reach the network
 
@@ -258,11 +236,11 @@ and that the highlighter is active in a `.nu` buffer, not just that the parser l
   it falls back to asking. Its config is `~/.config/sqlit/`.
 - **tmux session restore.** `tmuxPlugins.resurrect` and `continuum` ship from nixpkgs (no
   tpm), with the save dir on the PVC. A new pod's tmux server then restores the last
-  layout. continuum must load after `status-right` is set. Config is in docs/TOOLS.md section 3.
+  layout. continuum must load after `status-right` is set. Config is in `dotfiles/.config/tmux/tmux.conf`.
 - **Shift+Enter.** WezTerm sends `\x1b[13;2u` for Shift+Enter (in `windows/wezterm.lua`),
   and tmux has `extended-keys on`, `extended-keys-format csi-u` and `terminal-features
   ',*:extkeys'`, so opencode gets a newline rather than a submit. Gate: `cat -v` in tmux
-  prints `^[[13;2u`. Details are in docs/TOOLS.md sections 3 and 5.
+  prints `^[[13;2u`.
 - **GPUs in btop, limits in tmux.** nixpkgs' btop has GPU support built in, but Nix's glibc
   doesn't find the host's `libnvidia-ml.so.1`. `bin/btop` is a wrapper that adds its
   directory (found via `/sbin/ldconfig -p`) to `LD_LIBRARY_PATH`, so nvtop isn't needed.
@@ -319,43 +297,3 @@ in passage through a small keyring backend, unlocked once before its UI opens.
 
 Gate: a smoke-test step inserts and reads a secret with a scripted passphrase, and runs
 `git ls-remote` against a local `git daemon` through the helper.
-
-## 11. Repo layout (outside)
-
-```
-flake.nix  flake.lock         nixpkgs (+ lazyvim-nix only if hand-packaging costs more)
-nix/packages.nix              ONE package list: twentyx's tools + the 20261013 pod-full set
-nix/local.nix                 PBS python, sqlit, open-code-review
-nix/nvim.nix                  plugins + parsers + queries -> share/nvim
-nix/tarball.nix               the tar
-release.sh  split.sh          build -> gates -> folder -> base64 parts
-gates/                        nvim-offline.sh, smoke.sh, REQUIRED
-inside/                       = the inner repo
-  bin/twentyy                 update | link | doctor | pids | gc | rollback
-  libexec/                    entrypoint, limits, opencode
-  dotfiles/                   fish, bash, nu, tmux, starship, nvim, opencode, sqlit
-  .gitlab-ci.yml  ci/         fetch tar from package -> crane append
-  publish.sh                  release folder -> GitLab generic package
-  windows/                    SETUP.ps1, first-boot.sh, wezterm.lua, client settings
-  local/                      inner-only, empty outside (.gitkeep)
-```
-
-## 12. Migration, about 1.5 weeks
-
-1. Fold in inner's answers (`QUESTIONS-FOR-INNER.md`), especially CI, the bases and the
-   Windows scripts.
-2. Days 1-2: flake, package list, tarball, `REQUIRED`, smoke test on Ubuntu containers.
-3. Days 3-4: dotfiles as plain files, `twentyy link/update`, LazyVim and its offline gate.
-4. Day 5: entrypoint, limits, opencode launcher, inner CI, `publish.sh`.
-5. Days 6-7: `SETUP.ps1` + `first-boot.sh` (the facts are in `docs/INNER-REPLY.md`), one-off rootfs and package bundle, first
-   release. Then a pod and one WSL box, side by side with twentyx.
-
-## What others do
-
-Airgap packaging tools such as [Zarf](https://github.com/zarf-dev/zarf) ship self-contained,
-versioned packages, and treat differential updates as an optional extra. Nix's own offline
-practice is to carry the whole closure, as in the NixOS Discourse threads
-[1](https://discourse.nixos.org/t/hosting-a-binary-cache-for-airgapped-hosts/8859) and
-[2](https://discourse.nixos.org/t/more-airgap-questions/38748/13). Running Nix-built software
-with no Nix installed means a `/nix/store` tree with one stable entry point, which is what
-`dockerTools` and [nix-bundle](https://github.com/matthewbauer/nix-bundle) produce.

@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.2.0
+
+- Everything in one release: podman and its helpers (WSL, installed by `twentyy update`), and
+  mc and s5cmd in the tar. `twentyy debs`, `twentyy extras` and their packages are gone.
+- No sha256 lists anywhere. Each carried part checks itself (`gzip -t`); `reassemble.sh` names
+  what to resend as `RESEND <file> 3 17-19`.
+- nixpkgs of 2026-12-09, workmux and opencode's skills of 2026-12-13. VS Code stays 1.115.0,
+  so the Windows kit stays `windows-1`.
+- Inner, once: publish this folder, set `RELEASE`, push. `RELEASES.sha256`, `DEBS`, `EXTRAS`
+  and `debs.list` leave the repo with this pull.
+
 ## 0.1.1
 
 - workmux, with its opencode status plugin, the opencode skills, and the cluster tools
