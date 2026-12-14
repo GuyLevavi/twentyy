@@ -79,7 +79,7 @@ j "the environment is in the image" '.config.Env | (index("UV_PYTHON_DOWNLOADS=n
 j "labels say what it is" '.config.Labels["twentyy.release"] == "'"$v"'" and .config.Labels["twentyy.commit"] == "bbbbbbbb"'
 "$C" config $R/out/twentyy:latest-base-pytorch | jq -e '.config.Env | index("TWENTYY_START=base")' >/dev/null && ok "a base variant does not" || bad "a base variant does not"
 t "another base digest gets its own release image" bash -c "'$C' mutate $R/ns/base-pytorch:latest -t $R/ns/base-pytorch:latest --env X=1 >/dev/null; $(declare -f ci); w='$w'; ci cccccccc; [ \$('$C' ls $R/out/twentyy | grep -c '^release-$v-base-pytorch') = 2 ]"
-grep -q '"auth":"'"$(printf '$app:pw' | base64 -w0)"'"' /tmp/tmp.*/docker/config.json 2>/dev/null && ok "a literal \$app login survives" || bad "a literal \$app login survives"
+grep -q '"auth":"'"$(printf '$app:pw' | base64 -w0)"'"' "${TMPDIR:-/tmp}"/tmp.*/docker/config.json 2>/dev/null && ok "a literal \$app login survives" || bad "a literal \$app login survives"
 
 echo "── the image runs"
 podman pull -q --tls-verify=false --signature-policy pod/policy.json $R/out/twentyy:latest-vscode-pytorch >/dev/null 2>"$w/pull.log" || cat "$w/pull.log"
