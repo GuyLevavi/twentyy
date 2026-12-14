@@ -39,7 +39,7 @@ t "with them it completes" sh "$h/reassemble.sh" "$w/out3"
 cp -rl "$d-b64" "$w/crlf"
 for f in FILES "$(part 1)"; do cp "$w/crlf/$f" "$w/pp" && mv "$w/pp" "$w/crlf/$f"; sed -i 's/$/\r/' "$w/crlf/$f"; done
 t "line ends turned CRLF on the way do not matter" sh "$w/crlf/reassemble.sh" "$w/out4"
-t "works in busybox sh" bash -c "podman run --rm --pull=never --network=none -v '$w/in:/in:ro' -v '$w:/w' docker.io/library/node:20.10.0-alpine3.18 sh /in/reassemble.sh /w/bb | grep -q 'RESULT: ok'"
+t "works in busybox sh" bash -c "podman run --rm --pull=missing --network=none -v '$w/in:/in:ro' -v '$w:/w' docker.io/library/node:20.10.0-alpine3.18 sh /in/reassemble.sh /w/bb | grep -q 'RESULT: ok'"
 
 echo "── the inner repo"
 git clone -q -b main "$w/out/inside.bundle" "$w/repo" 2>/dev/null
@@ -50,7 +50,7 @@ mkdir -p "$w/repo/local" && echo x > "$w/repo/local/ca-bundle.crt" && git -C "$w
 t "pulling it again merges over inner's local/" git -C "$w/repo" -c user.name=i -c user.email=i@i pull -q --no-rebase "$w/out/inside.bundle" main
 
 echo "── a clean box (Ubuntu, root, no network)"
-box() { podman run --rm --pull=never --network=none -v "$w:/w" "$@"; }
+box() { podman run --rm --pull=missing --network=none -v "$w:/w" "$@"; }
 o="$(box -e TERM=xterm-256color docker.io/library/ubuntu:24.04 bash -c '
     set -e
     r() { echo "## $1"; }

@@ -18,7 +18,7 @@ Two rules decide everything below:
 | | |
 |---|---|
 | Build (outside) | `./release.sh` -> one release folder: `twentyy-<ver>.tar.gz` (the full closure + `/opt/twentyy`), `inside.bundle`, `MANIFEST`, `NOTES.md`, `install.sh`, `crane`, `debs.tar` |
-| Carry | `split.sh`: every file as 15 MiB parts, each gzipped on its own and base64'd; `reassemble.sh` names any part to resend |
+| Carry | `split.sh`: every file as 14 MiB parts, each gzipped on its own and base64'd; `reassemble.sh` names any part to resend |
 | Publish (inner) | `publish.sh <ver>` uploads the folder to the GitLab generic package `twentyy/<ver>/`. **The registry is the only place anything installs from.** |
 | Pods (inner CI) | per release: fetch the tar from the package, `crane append` it onto each base, and tag that `<base>+tar` image. Per push (dotfile-only pushes included): append a repo layer onto the cached `<base>+tar` image. A tar is never stacked on an older tar. |
 | WSL | `twentyy update` downloads the newest version from the package registry, untars it, installs `debs.tar` (podman and its setuid helpers) with apt, relinks dotfiles |

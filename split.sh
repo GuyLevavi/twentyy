@@ -5,7 +5,7 @@
 #   ./split.sh --only "F 3 17-19" SRC OUT   just those parts of file F, after
 #                                       inner's reassemble.sh asked for them
 #
-# Every file becomes parts F.000of012 ...: 15 MiB of it, gzipped on its own
+# Every file becomes parts F.000of012 ...: 14 MiB of it, gzipped on its own
 # (so gzip's CRC names a damaged part), as base64. The first part also goes
 # as .000of012b, because a first part is the one most often lost.
 set -euo pipefail
@@ -29,12 +29,12 @@ want() { # FILE INDEX: is this part asked for?
 for f in "$src"/*; do
     [ -f "$f" ] || continue
     name="${f##*/}"
-    n=$(( ($(stat -Lc %s "$f") + 15728639) / 15728640 )) && [ "$n" -gt 0 ] || n=1
+    n=$(( ($(stat -Lc %s "$f") + 14680063) / 14680064 )) && [ "$n" -gt 0 ] || n=1
     echo "$name $n" >> "$out/FILES"
     for ((i = 0; i < n; i++)); do
         want "$name" "$i" || continue
         p="$out/$name.$(printf '%03dof%03d' "$i" "$n")"
-        dd if="$f" bs=15728640 skip="$i" count=1 status=none | gzip -1 -n | base64 -w 76 > "$p"
+        dd if="$f" bs=14680064 skip="$i" count=1 status=none | gzip -1 -n | base64 -w 76 > "$p"
         [ "$i" -gt 0 ] || cp "$p" "${p}b"
     done
 done
