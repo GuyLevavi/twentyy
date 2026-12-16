@@ -238,11 +238,11 @@ if [ -r /gates/hostile.so ]; then
 fi
 t "children get the original preload back" bash -c 'PRELOAD_ORIGINAL=/x BASH_ENV='$REPO'/libexec/restore-preload.sh bash -c "[ \"\$LD_PRELOAD\" = /x ]" 2>/dev/null'
 
-echo "── graphify"
-t "graphify is the launcher" test "$(readlink -f "$(command -v graphify)")" = $REPO/libexec/graphify
-t "a code graph, with no LLM" bash -c 'd=$(mktemp -d) && cd $d && printf "def a():\n    return b()\n\ndef b():\n    return 1\n" > m.py && graphify update . >/dev/null && graphify callers b | grep -q "m.py:2"'
-has "graphify-mcp answers" '"name":"graphify"' bash -c 'printf "%s\n" "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}}" | timeout 30 graphify-mcp'
-has "opencode starts graphify's MCP" graphify-mcp opencode debug config
+echo "── codegraph and rtk"
+t "a code graph, offline" bash -c 'd=$(mktemp -d) && cd $d && printf "def a():\n    return b()\n\ndef b():\n    return 1\n" > m.py && codegraph init >/dev/null 2>&1 && codegraph callers b | grep -q "a"'
+has "opencode starts codegraph's MCP" '"codegraph"' opencode debug config
+t "rtk's plugin is linked" test -L ~/.config/opencode/plugins/rtk.ts
+has "rtk rewrites what opencode runs" '^rtk git status$' rtk rewrite "git status"
 
 echo "── code-server"
 (timeout 40 code-server --auth none --bind-addr 127.0.0.1:8099 > cs.log 2>&1 &)

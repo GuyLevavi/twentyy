@@ -120,8 +120,7 @@ others can read it.
 
 - `local/` holds this site's settings. `ci.env` has the GitLab address, project and images,
   `ca-bundle.crt` the company CA, and `opencode.json` opencode's provider and model. Nothing
-  outside this repo has them. graphify's LLM steps use the same provider, model and model
-  `options`. For images, the model needs `"attachment": true` and
+  outside this repo has them. For images, the model needs `"attachment": true` and
   `"modalities": {"input": ["text", "image"], "output": ["text"]}`.
 - Releases arrive as a folder. `./publish.sh <folder>` uploads it, then bump `RELEASE` (or
   `windows/KIT` for a new Windows kit) and push.

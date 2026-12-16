@@ -91,33 +91,42 @@ in
       ''
     );
 
-  # graphify and graphify-mcp: a code graph for the agent. A venv on pbs311 of
-  # its own wheels: it re-execs sys.executable -m graphify, so a bare sys.path
-  # would not do. Re-lock: nix/graphify-wheels.sh
-  graphify =
+  # codegraph: the agent's code graph, one MCP tool. Its npm bundle minus the
+  # bundled node (>= 25 crashes it, so 24 by name); no telemetry, no update check.
+  codegraph =
     let
-      fetch =
-        w:
-        pkgs.fetchurl {
-          inherit (w) url sha256;
-          name = baseNameOf w.url;
-        };
+      version = "1.6.7";
     in
-    pkgs.runCommand "graphify" { nativeBuildInputs = [ pkgs.unzip ]; } ''
-      v=$out/share/graphify
-      site=$v/lib/python3.11/site-packages
-      mkdir -p $out/bin $v/bin $site
-      ln -s ${pbs311}/bin/python3.11 $v/bin/python3.11
-      printf 'home = %s\ninclude-system-site-packages = false\nversion = 3.11.18\n' ${pbs311}/bin > $v/pyvenv.cfg
-      for w in ${toString (map fetch (lib.importJSON ./graphify-wheels.json))}; do
-        unzip -qo $w -d $site
-      done
-      printf '#!/bin/sh\nexec %s -I -m graphify "$@"\n' $v/bin/python3.11 > $out/bin/graphify
-      printf '#!/bin/sh\nexec %s -I -m graphify.serve "$@"\n' $v/bin/python3.11 > $out/bin/graphify-mcp
-      chmod +x $out/bin/*
-      # The same bytecode as pbs311's; the store resets mtimes, so hash-checked.
-      ${pkgs.python311}/bin/python3.11 -I -m compileall -q -j0 --invalidation-mode unchecked-hash $site
-    '';
+    pkgs.stdenv.mkDerivation {
+      pname = "codegraph";
+      inherit version;
+      src = pkgs.fetchurl {
+        url = "https://registry.npmjs.org/@colbymchenry/codegraph-linux-x64/-/codegraph-linux-x64-${version}.tgz";
+        hash = "sha512-9ar7iSDcTwvPCXzB2UYRfsZ+i+sLSsQ5P03PzXsxZKAekHSfGcHTI+j9fVKdQkKzOh6y7ZUxRnCQtADcLoHn5A==";
+      };
+      nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+      buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+      installPhase = ''
+        mkdir -p $out/bin $out/lib
+        cp -r lib $out/lib/codegraph
+        cat > $out/bin/codegraph <<EOF
+        #!${pkgs.runtimeShell}
+        export CODEGRAPH_TELEMETRY=0 CODEGRAPH_NO_UPDATE_CHECK=1 DO_NOT_TRACK=1
+        export CODEGRAPH_HOST_PPID="\''${CODEGRAPH_HOST_PPID:-\$PPID}"
+        [ -z "\''${TWENTYY_CPUS:-}" ] || export CODEGRAPH_PARSE_WORKERS="\''${CODEGRAPH_PARSE_WORKERS:-\$TWENTYY_CPUS}"
+        exec ${pkgs.nodejs_24}/bin/node --liftoff-only --disable-warning=ExperimentalWarning \\
+          --max-semi-space-size=16 $out/lib/codegraph/dist/bin/codegraph.js "\$@"
+        EOF
+        chmod +x $out/bin/codegraph
+      '';
+    };
+
+  # rtk's opencode plugin, as `rtk init` writes it for this rtk.
+  rtkPlugin = pkgs.runCommand "rtk-opencode-plugin" { } ''
+    export HOME=$TMPDIR
+    ${pkgs.rtk}/bin/rtk init -g --opencode >/dev/null
+    install -Dm644 $HOME/.config/opencode/plugins/rtk.ts $out/rtk.ts
+  '';
 
   # opencode npm-installs this next to its config when it starts; offline that
   # blocks the UI for a minute. Locked to opencode's own version.
