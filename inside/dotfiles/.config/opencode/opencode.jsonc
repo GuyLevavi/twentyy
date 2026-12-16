@@ -10,5 +10,10 @@
     },
     "ruff": { "command": ["ruff", "server"], "extensions": [".py", ".pyi"] },
     "tombi": { "command": ["tombi", "lsp", "--offline"], "extensions": [".toml"] }
+  },
+  // One tool, codegraph_explore, over .codegraph/ in the directory opencode started
+  // in (`codegraph init` makes it). It re-indexes edits by itself. No network.
+  "mcp": {
+    "codegraph": { "type": "local", "command": ["codegraph", "serve", "--mcp", "--no-telemetry"], "enabled": true }
   }
 }

@@ -103,11 +103,15 @@ for s in "$CUR"/share/opencode/skills/*/; do
         ln -sfn "${s%/}" "$d"
     fi
 done
-w="$HOME/.config/opencode/plugins/workmux-status.ts"
-if [ -r "$CUR/share/opencode/plugins/workmux-status.ts" ] && { [ -L "$w" ] || [ ! -e "$w" ]; }; then
-    mkdir -p "$(dirname "$w")"
-    ln -sfn "$CUR/share/opencode/plugins/workmux-status.ts" "$w"
-fi
+# workmux's status and rtk's output compression.
+for f in "$CUR"/share/opencode/plugins/*.ts; do
+    [ -r "$f" ] || continue
+    w="$HOME/.config/opencode/plugins/${f##*/}"
+    if [ -L "$w" ] || [ ! -e "$w" ]; then
+        mkdir -p "${w%/*}"
+        ln -sfn "$f" "$w"
+    fi
+done
 
 # code-server's user settings: application-scoped ones are ignored in Machine.
 # A real file, because code-server writes it.
