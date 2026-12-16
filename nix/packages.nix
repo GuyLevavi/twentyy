@@ -101,6 +101,7 @@ with pkgs;
   # agent
   local.opencode
   local.openCodeReview
+  local.graphify
   bubblewrap
 
 

@@ -13,8 +13,15 @@ A project's own AGENTS.md comes on top of this and wins where they differ.
 - Databases: `psql`, `sqlit`. Cluster: `kubectl`, `k9s`, `helm`.
 - In a pod, processes are limited. Don't start servers or watchers in the background, and stop anything you started. `twentyy pids` shows what uses them.
 
+## Code graph (graphify): ask it before you search
+- In a code project with no `graphify-out/graph.json`, build it first: `graphify update .` (offline, no LLM, under a minute). If `graphify-out/` is not in `.gitignore`, add it.
+- Then, before `rg` or reading whole files, ask the graph with the graphify tools: `query_graph` (how a feature spans files), `get_node` and `get_neighbors` (one symbol), `affected` (what a change to X breaks), `shortest_path` (how A reaches B). In the shell: `graphify def NAME`, `graphify callers NAME`, `graphify outline FILE`.
+- They answer with `file:line`. Read only those lines (read with an offset), not the whole file.
+- The graph misses dynamic calls and can be stale: check with `rg` before you say nothing uses something. After you change code, run `graphify update .` again; it redoes only changed files.
+- `graphify extract .` also reads docs, PDFs and images through the model. It is slow: only when the user asks.
+
 ## How to work
-1. Read before you write. Open the file you'll change and the code that calls it. Find files with `rg` or `fd`; don't guess paths.
+1. Read before you write. Open the file you'll change and the code that calls it (the graph's `callers` and `affected` find it). Find files with `rg` or `fd`; don't guess paths.
 2. Make the smallest change that does the task. Don't refactor, rename, reformat or "improve" code you weren't asked to touch.
 3. Work in small steps: make one change, then check it.
 4. Check your work with the project's own commands (tests, `ruff check`, the type checker). If you don't know the command, look in README, pyproject.toml, Makefile or package.json. Report the exact result, failures included.

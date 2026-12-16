@@ -10,5 +10,10 @@
     },
     "ruff": { "command": ["ruff", "server"], "extensions": [".py", ".pyi"] },
     "tombi": { "command": ["tombi", "lsp", "--offline"], "extensions": [".toml"] }
+  },
+  // Reads graphify-out/graph.json in the directory opencode started in, when it is
+  // there (until then its tools answer that it is missing). No LLM, no network.
+  "mcp": {
+    "graphify": { "type": "local", "command": ["graphify-mcp"], "enabled": true }
   }
 }

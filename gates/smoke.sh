@@ -238,6 +238,12 @@ if [ -r /gates/hostile.so ]; then
 fi
 t "children get the original preload back" bash -c 'PRELOAD_ORIGINAL=/x BASH_ENV='$REPO'/libexec/restore-preload.sh bash -c "[ \"\$LD_PRELOAD\" = /x ]" 2>/dev/null'
 
+echo "── graphify"
+t "graphify is the launcher" test "$(readlink -f "$(command -v graphify)")" = $REPO/libexec/graphify
+t "a code graph, with no LLM" bash -c 'd=$(mktemp -d) && cd $d && printf "def a():\n    return b()\n\ndef b():\n    return 1\n" > m.py && graphify update . >/dev/null && graphify callers b | grep -q "m.py:2"'
+has "graphify-mcp answers" '"name":"graphify"' bash -c 'printf "%s\n" "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}}" | timeout 30 graphify-mcp'
+has "opencode starts graphify's MCP" graphify-mcp opencode debug config
+
 echo "── code-server"
 (timeout 40 code-server --auth none --bind-addr 127.0.0.1:8099 > cs.log 2>&1 &)
 for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8099/healthz && break; sleep 1; done

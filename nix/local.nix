@@ -13,6 +13,12 @@ let
   # nixpkgs patchelfs bun, and `bun build --compile` recycles the moved
   # PT_GNU_STACK slot so the highest-vaddr PT_LOAD lands first; Linux <= 6.6
   # (WSL2, RHEL nodes) never maps the BSS and it dies before main().
+  pbs311 = pbsPython {
+    version = "3.11.18";
+    release = "20261026";
+    hash = "sha256-F8SXijbEltxTwIiZ742tGtJzT2Ml8I1gM6HmZBngryY=";
+  };
+
   fixPhdrOrder = pkgs.runCommand "fix-phdr-order" { nativeBuildInputs = [ python3 ]; } ''
     install -Dm755 ${./scripts/fix-phdr-order.py} $out/bin/fix-phdr-order
     patchShebangs $out/bin/fix-phdr-order
@@ -24,11 +30,7 @@ in
     release = "20261009";
     hash = "sha256-yqZrMI4Q81uBFAVN99knkD+XH2Mc+jI3uExA1dXzVUk=";
   };
-  pbs311 = pbsPython {
-    version = "3.11.18";
-    release = "20261026";
-    hash = "sha256-F8SXijbEltxTwIiZ742tGtJzT2Ml8I1gM6HmZBngryY=";
-  };
+  inherit pbs311;
 
   # Last on PATH (inside/env says where): a base image's own 3.12 owns torch.
   pythons = pkgs.symlinkJoin {
@@ -88,6 +90,34 @@ in
         cp ${./jupyter-launch.py} $out/launch.py
       ''
     );
+
+  # graphify and graphify-mcp: a code graph for the agent. A venv on pbs311 of
+  # its own wheels: it re-execs sys.executable -m graphify, so a bare sys.path
+  # would not do. Re-lock: nix/graphify-wheels.sh
+  graphify =
+    let
+      fetch =
+        w:
+        pkgs.fetchurl {
+          inherit (w) url sha256;
+          name = baseNameOf w.url;
+        };
+    in
+    pkgs.runCommand "graphify" { nativeBuildInputs = [ pkgs.unzip ]; } ''
+      v=$out/share/graphify
+      site=$v/lib/python3.11/site-packages
+      mkdir -p $out/bin $v/bin $site
+      ln -s ${pbs311}/bin/python3.11 $v/bin/python3.11
+      printf 'home = %s\ninclude-system-site-packages = false\nversion = 3.11.18\n' ${pbs311}/bin > $v/pyvenv.cfg
+      for w in ${toString (map fetch (lib.importJSON ./graphify-wheels.json))}; do
+        unzip -qo $w -d $site
+      done
+      printf '#!/bin/sh\nexec %s -I -m graphify "$@"\n' $v/bin/python3.11 > $out/bin/graphify
+      printf '#!/bin/sh\nexec %s -I -m graphify.serve "$@"\n' $v/bin/python3.11 > $out/bin/graphify-mcp
+      chmod +x $out/bin/*
+      # The same bytecode as pbs311's; the store resets mtimes, so hash-checked.
+      ${pkgs.python311}/bin/python3.11 -I -m compileall -q -j0 --invalidation-mode unchecked-hash $site
+    '';
 
   # opencode npm-installs this next to its config when it starts; offline that
   # blocks the UI for a minute. Locked to opencode's own version.

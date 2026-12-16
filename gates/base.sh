@@ -98,6 +98,10 @@ env -u TWENTYY_LLM_KEY opencode debug wait >/dev/null 2>&1 & ocp=$!
 sleep 3
 has "and its key from secrets.env" '^TWENTYY_LLM_KEY=llm-secret$' bash -c "tr '\\0' '\\n' < /proc/$ocp/environ"
 kill $ocp 2>/dev/null
+rm -f ~/.graphify/providers.json
+repo3/bin/graphify --help >/dev/null 2>&1
+has "graphify's LLM steps go to the same provider" '"base_url": "http://127.0.0.1:9/v1"' cat ~/.graphify/providers.json
+has "with the same key, by name" '"env_key": "TWENTYY_LLM_KEY"' cat ~/.graphify/providers.json
 openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/x.key -out repo3/local/ca-bundle.crt -subj '/CN=Soon Gone' -days 12 2>/dev/null
 has "doctor warns of a CA about to expire" 'Soon Gone.*expires' repo3/libexec/doctor
 t "doctor is happy with it" twentyy doctor --offline

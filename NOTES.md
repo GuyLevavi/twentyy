@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.2.1
+
+- graphify 0.9.130 (`graphify`, `graphify-mcp`): a graph of the code that opencode asks before it
+  greps or reads whole files. `graphify update .` builds it from the code alone, offline, with no
+  LLM. opencode starts `graphify-mcp` in every project (tools `query_graph`, `affected`,
+  `shortest_path`, `get_node` and more), and the global AGENTS.md tells the model to build the
+  graph and ask it first.
+- `graphify extract .` also reads docs, PDFs, Word and Excel files and images through the model
+  in `~/.config/opencode/opencode.json`: the same URL, model, model `options` and
+  `TWENTYY_LLM_KEY`. `TWENTYY_GRAPHIFY_MODEL=provider/model` picks another of its models.
+- Inner, once: in `local/opencode.json`, give the model `"attachment": true` and
+  `"modalities": {"input": ["text", "image"], "output": ["text"]}` so opencode sends it images.
+  Then publish this folder, set `RELEASE`, push.
+
 ## 0.2.0
 
 - Everything in one release: podman and its helpers (WSL, installed by `twentyy update`), and
