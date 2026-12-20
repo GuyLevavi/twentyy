@@ -53,7 +53,7 @@ history, zoxide, ssh and glab login. It never changes the old home.
 ## Guides
 
 Short how-tos are in [`guides/`](guides/README.md), and in the project's wiki: the tools and
-what to reach for, direnv with Python venvs, opencode with our model, WSL and Windows, podman. `glow guides`
+what to reach for, direnv with Python venvs, opencode with our model, tmux and workmux, the RunAI CLI, WSL and Windows, podman. `glow guides`
 reads them in the terminal.
 
 ## Your own settings
