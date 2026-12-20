@@ -11,7 +11,7 @@ the installer and pick `~/.local/bin` as the path (already on PATH).
 
 ```sh
 runai version
-runai login                       # opens the browser sign-in
+runai login sso                   # WSL has no browser: open the link it prints in Windows
 runai project set <project>       # once; every command below uses it
 ```
 
@@ -66,4 +66,5 @@ keys"). Pick an image tagged `latest-<variant>` from this project's registry, su
   tmux to opencode.
 - **"pod is not running" right after submitting:** add `--wait-timeout 5m` to `exec` or
   `bash`, or watch `describe`.
-- **The login expires.** Run `runai login` again when a command says unauthorized.
+- **The login expires.** Run `runai login sso` again when a command says unauthorized. Plain
+  `runai login` tries to open a browser, which WSL doesn't have.
