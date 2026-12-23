@@ -1,0 +1,2 @@
+# sha256 of each release's tar, before gzip: the same outside and inside, however
+# it was gzipped. libexec/update falls back to it when a .gz sum does not match.

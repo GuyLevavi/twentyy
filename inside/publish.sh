@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Upload a folder that reassemble.sh made to the GitLab package registry: a
 # release to <PACKAGE>/<ver>, a Windows kit to <PACKAGE>-windows/<n>, the WSL
-# distro's native packages to <PACKAGE>-debs/<n>. Pods,
+# distro's native packages to <PACKAGE>-debs/<n>, static extras to
+# <PACKAGE>-extras/<n>. Pods,
 # boxes and windows/SETUP.ps1 install from there and nowhere else. Rerun it any
 # time: what is already there, with the right sum, is skipped.
 #   ./publish.sh DIR        needs GITLAB_TOKEN, or a glab login
@@ -24,8 +25,10 @@ elif kit="$(ls windows-*.tar 2>/dev/null | head -n 1)" && [ -n "$kit" ]; then
     pkg="$PACKAGE-windows" v="${kit#windows-}" v="${v%.tar}" next="windows/KIT"
 elif debs="$(ls debs-*.tar 2>/dev/null | head -n 1)" && [ -n "$debs" ]; then
     pkg="$PACKAGE-debs" v="${debs#debs-}" v="${v%.tar}" next="DEBS"
+elif extras="$(ls extras-*.tar.gz 2>/dev/null | head -n 1)" && [ -n "$extras" ]; then
+    pkg="$PACKAGE-extras" v="${extras#extras-}" v="${v%.tar.gz}" next="EXTRAS"
 else
-    die "$dir is not a release (MANIFEST), a Windows kit (windows-N.tar) or debs (debs-N.tar)"
+    die "$dir is not a release (MANIFEST), a Windows kit (windows-N.tar), debs (debs-N.tar) or extras (extras-N.tar.gz)"
 fi
 # The token goes in a file curl reads, not on its command line.
 cfg="$(mktemp)"
