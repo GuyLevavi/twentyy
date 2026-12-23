@@ -8,6 +8,7 @@ examples for most of them, offline. The full list is `REQUIRED` in this repo.
 | Tool | Use it for |
 |---|---|
 | fish | the default shell. `twentyy shell nu` (or `bash`) switches; `twentyy shell fish` comes back |
+| fastfetch | what a new terminal, ssh login or tmux window shows: the pod or PC you are on, its limits and GPUs. `TWENTYY_GREET=0` in `~/.config/twentyy/env` turns it off |
 | starship | the prompt: git state, the venv, ⎈ and the pod's name in a pod |
 | zoxide | `z proj` jumps to the directory you visit most that matches `proj`. `zi` picks from a list |
 | atuin | **Ctrl-R**: history search across every shell and session |
