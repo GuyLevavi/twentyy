@@ -4,5 +4,18 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=agent-env.sh
 . "$HERE/agent-env.sh"
+if [ "${1:-}" = web ] && [[ " $* " != *" -h "* && " $* " != *" --help "* ]]; then
+    # A fixed port, so it can be forwarded, and a password: without one any page the
+    # browser has open could reach the agent.
+    case " $* " in *" --port"*) ;; *) set -- web --port 4096 "${@:2}"; web_hint 4096 ;; esac
+    if [ -z "${OPENCODE_SERVER_PASSWORD:-}" ]; then
+        pw="$HOME/.config/twentyy/opencode-web-password"
+        [ -s "$pw" ] || (umask 077 && od -An -N12 -tx1 /dev/urandom | tr -d ' \n' > "$pw")
+        OPENCODE_SERVER_PASSWORD="$(cat "$pw")"
+        export OPENCODE_SERVER_PASSWORD
+        printf 'Sign in as %s with password %s\n' "${OPENCODE_SERVER_USERNAME:-opencode}" "$OPENCODE_SERVER_PASSWORD" >&2
+    fi
+fi
+# Last: with the LD_PRELOAD it leaves, only opencode runs.
 agent_env "$BIN/.opencode-wrapped"
 exec "$BIN/opencode" "$@"

@@ -167,6 +167,10 @@ in
         cd $out/lib/node_modules
         find . -name '*.map' -delete
         find @earendil-works/pi-env/bin -mindepth 1 -maxdepth 1 ! -name pi-env-linux-x64 -exec rm -r {} +
+        # Roam refuses its config when a folder above it is group-writable, as a PVC's root
+        # is and we cannot chmod. The config's own files and folders stay checked.
+        substituteInPlace @earendil-works/pi-roam/dist/main.js --replace-fail \
+          'if(rules.kind==="unchecked")return;' 'if(rules.kind==="unchecked"||role==="traversed")return;'
         # Binary wrappers: a bash one would take the preload back (restore-preload.sh).
         makeWrapper ${pkgs.nodejs}/bin/node $out/bin/pi \
           --add-flags $out/lib/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js

@@ -34,3 +34,8 @@ agent_env() {
     export SHELL="${AGENT_SHELL:-/bin/bash}"
     [ -z "$PRELOAD_ORIGINAL" ] || export BASH_ENV="$HERE/restore-preload.sh"
 }
+
+# In a pod, how the PC's browser gets to PORT; on WSL localhost is already shared.
+web_hint() { # PORT
+    [ -z "${RUNAI_JOB_NAME:-}" ] || printf 'From WSL first: runai workspace port-forward %s --port %s:%s\n' "$RUNAI_JOB_NAME" "$1" "$1" >&2
+}

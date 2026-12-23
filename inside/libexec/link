@@ -179,7 +179,7 @@ if [ ! -e "$ps" ] && [ -e "$HOME/.pi/agent/models.json" ]; then
         "$oc/opencode.json" > "$ps" 2>/dev/null && [ -s "$ps" ] || rm -f "$ps"
 fi
 # Pi Roam refuses config others may write to, which a PVC's umask allows.
-chmod go-w "$STATE" "$HOME/.config/pi" "$HOME/.config/pi/server" "$HOME/.config/pi/server/default" 2>/dev/null || true
+chmod go-w "$HOME/.config/pi" "$HOME/.config/pi/server" "$HOME/.config/pi/server/default" 2>/dev/null || true
 
 # The team's extensions (vsix/ in this repo), into both VS Code servers. Again only
 # when the file changed.

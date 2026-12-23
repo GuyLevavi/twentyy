@@ -17,7 +17,7 @@ twentyy link >/dev/null
 echo 'TWENTYY_LLM_KEY=llm-secret' > ~/.config/twentyy/secrets.env
 unset TWENTYY_LLM_KEY
 export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x # S3's; pi must not take them for Bedrock
-python3 -I /gates/fake_llm.py 9911 "$HOME/llm.log" & llm=$!
+/opt/twentyy/current/pythons/python3.12 -I /gates/fake_llm.py 9911 "$HOME/llm.log" & llm=$!
 trap 'kill $llm' EXIT
 cd agents-repo && git init -q . && git -c user.name=x -c user.email=x@x commit -q --allow-empty -m one
 export LD_PRELOAD=/gates/hostile.so PRELOAD_PATTERN=hostile
@@ -40,6 +40,15 @@ has "pi offers codegraph" codegraph_explore cat ~/llm.log
 hasnt "opencode2 left no server behind" 'opencode.* serve' ps -eo args
 t="$(ls ~/.local/share/opencode)"
 has "opencode2 keeps its sessions apart" 'opencode2.db' echo "$t"
+
+code() { curl -s -o /dev/null -w '%{http_code}' --retry 20 --retry-connrefused --retry-delay 1 "$@"; }
+timeout 60 opencode web > ~/web.log 2>&1 < /dev/null &
+has "opencode web wants a password" 401 code http://127.0.0.1:4096/
+has "opencode web takes the one it made" 200 code -u "opencode:$(cat ~/.config/twentyy/opencode-web-password)" http://127.0.0.1:4096/
+has "a pod's page says how to reach it" 'port-forward ws --port 4097:4097' env RUNAI_JOB_NAME=ws timeout 60 opencode2 web
+has "opencode2 web gives a sign-in link" 'http://127.0.0.1:4097/auth/connect/' timeout 60 opencode2 web
+has "opencode2 web wants that link" 401 code http://127.0.0.1:4097/api/session
+timeout 20 opencode2 service stop > /dev/null
 
 has "pi-roam starts" 'http://127.0.0.1:8799/_pi-roam/sign-in' timeout 60 pi-roam
 has "pi-roam runs" '^running' timeout 20 pi-roam status

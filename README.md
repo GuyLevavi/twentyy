@@ -38,7 +38,7 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 - **smoke**: each tool runs, themes, OSC 52 copy, sqlit, offline Python, opencode
   against a hostile `LD_PRELOAD`, code-server, the WSL macros against stand-ins.
 - **agents**: opencode, opencode2, pi and pi-roam against a fake model: a tool call, the inner key,
-  RunAI's preload.
+  RunAI's preload, their web pages.
 - **base**: on a stand-in for the pytorch bases, with an `/etc/passwd` it cannot write: ssh without
   root, the base's Python and torch in notebooks, an internal CA without root, keys from secrets.env and the
   environment, moving from twentyx.

@@ -18,6 +18,12 @@ For a small model with little or no thinking (Qwen), two tools that cut what it 
     command. Its `/model` thinking levels do nothing: the model's options are opencode.json's.
   - `pi-roam` (1.11.0, alpha): pi in the browser. It prints a sign-in link on port 8799, and
     `pi-roam stop` ends it; until then it keeps about 450 MB. Its agents have your full access.
+    It needs an `/etc/passwd` entry, so a pod whose `/etc/passwd` is read-only cannot run it.
+- opencode in the browser: `opencode web` (port 4096, user `opencode`, the password it prints) and
+  `opencode2 web` (port 4097, a link that signs in once; it runs until `opencode2 service stop`).
+- These pages and Pi Roam's listen on localhost only. On WSL, open the printed address in
+  Windows. For a pod, run the `runai workspace port-forward` line they print in WSL first, with
+  the same port on both sides. code-server's `/proxy/<port>/` does not work for them.
 - Inner, once: in `local/opencode.json`, give the model `"attachment": true` and
   `"modalities": {"input": ["text", "image"], "output": ["text"]}` so opencode sends it images.
   Then publish this folder, set `RELEASE`, push.
