@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Where this shell is, printed once by the first shell of a terminal, an ssh
+# login, an exec or a tmux window. TWENTYY_GREET=0 in ~/.config/twentyy/env turns it off.
+ff=/opt/twentyy/current/bin/fastfetch
+[ "${TWENTYY_GREET:-1}" != 0 ] && [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -x "$ff" ] || exit 0
+# Not in a split.
+[ -z "${TMUX_PANE:-}" ] || [ "$(tmux display -p -t "$TMUX_PANE" '#{window_panes}' 2>/dev/null)" = 1 ] || exit 0
+
+# In a pod fastfetch sees the node's CPUs, memory and GPUs; the limits are the cgroup's.
+cg=/sys/fs/cgroup cpu='"cpu"' mem='"memory"' host='"host"' gpu='"gpu"'
+line() { printf '{"type":"custom","key":"%s","format":"%s"}' "$1" "$2"; }
+tenths() { printf -v T '%d.%d' $(($1 / 10)) $(($1 % 10)); T="${T%.0}"; }
+if read -r q p 2>/dev/null < $cg/cpu.max && [ "$q" != max ]; then
+    tenths $((q * 10 / p)); cpu="$(line CPU "$T cores")"
+fi
+if read -r max 2>/dev/null < $cg/memory.max && [ "$max" != max ]; then
+    tenths $((max * 10 >> 30)); mem="$(line Memory "$T GiB")"
+fi
+if [ -z "${WSL_DISTRO_NAME:-}" ]; then
+    host="" gpu=""
+    # The container toolkit lists only the pod's own GPUs here.
+    declare -A n=()
+    for f in /proc/driver/nvidia/gpus/*/information; do
+        while IFS=: read -r k v; do
+            [ "$k" != Model ] || { v="${v#"${v%%[![:space:]]*}"}"; n[$v]=$((${n[$v]:-0} + 1)); }
+        done 2>/dev/null < "$f"
+    done
+    for v in "${!n[@]}"; do gpu+="${gpu:+,}$(line GPU "${n[$v]} x $v")"; done
+fi
+read -r ver 2>/dev/null < /opt/twentyy/current/VERSION
+"$ff" -c - <<J
+{"logo": {"type": "small"}, "modules": ["title", ${host:+$host,} "os", $cpu, $mem, ${gpu:+$gpu,} $(line twentyy "$ver")]}
+J

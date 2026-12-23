@@ -20,6 +20,7 @@ for s in fish nu bash; do
     twentyy shell "$s"
     tmux -L sh new-session -d -x 150 -y 50 -s "$s" /opt/twentyy/repo/libexec/shell
     if wait_for "$s" '❯' 25; then ok "$s: starship prompt"; else bad "$s: starship prompt" "$(screen "$s")"; continue; fi
+    if [ "$(screen "$s" | grep -c 'twentyy: [0-9]')" = 1 ]; then ok "$s: says where it is, once"; else bad "$s: says where it is, once" "$(screen "$s")"; fi
     sleep 1
     if screen "$s" | grep -iE 'warn|error|traceback|not found|unknown|fail'; then bad "$s: starts with no message" "$(screen "$s")"; else ok "$s: starts with no message"; fi
     case "$s" in fish) ind= ;; *) ind="$s" ;; esac
