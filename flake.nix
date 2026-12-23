@@ -3,6 +3,11 @@
 
   # `nix flake update` runs on the connected machine only.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  # VS Code and its extensions stay put: Remote-WSL needs the Windows kit's
+  # desktop client at the server's exact commit. Move only with a new kit.
+  inputs.nixpkgs-vscode.url = "github:NixOS/nixpkgs/c043004d1c6985732bcc1cbc5a9c9aecbbb4e0f0";
+  # opencode 1.19.3, the last 1.x in nixpkgs: 2.x runs no V1 plugin (preload.ts, workmux's).
+  inputs.nixpkgs-opencode.url = "github:NixOS/nixpkgs/d3e9e9299457d5b16e539711de4cac70a145ef14";
   # Not in nixpkgs.
   inputs.workmux = {
     url = "git+https://github.com/raine/workmux?shallow=1";
@@ -18,20 +23,27 @@
     {
       self,
       nixpkgs,
+      nixpkgs-vscode,
+      nixpkgs-opencode,
       workmux,
       matt-skills,
     }:
     let
       system = "x86_64-linux";
-      pkgs = import nixpkgs {
+      version = builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile ./VERSION);
+      pkgsVscode = import nixpkgs-vscode {
         inherit system;
         config.allowUnfree = true;
       };
-      version = builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile ./VERSION);
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfree = true;
+        overlays = [ (_: _: { inherit (nixpkgs-opencode.legacyPackages.${system}) opencode; }) ];
+      };
+      vscode = pkgsVscode.callPackage ./nix/vscode.nix { };
       nvim = pkgs.callPackage ./nix/nvim.nix { };
-      packages = import ./nix/packages.nix { inherit pkgs; } ++ [ workmux.packages.${system}.default ];
+      packages = import ./nix/packages.nix { inherit pkgs vscode; };
       local = pkgs.callPackage ./nix/local.nix { };
-      vscode = pkgs.callPackage ./nix/vscode.nix { };
     in
     {
       packages.${system} = {
@@ -55,10 +67,11 @@
         };
         vscode-desktop = vscode.desktopRemote;
         vscode-server = vscode.server;
-        windows-kit = pkgs.callPackage ./nix/windows.nix { inherit vscode; };
+        windows-kit = pkgsVscode.callPackage ./nix/windows.nix { inherit vscode; };
+        ubuntu-rootfs = self.packages.${system}.windows-kit.rootfs;
         # opt/twentyy/releases/<ver> as a store path.
         release = pkgs.callPackage ./nix/release.nix {
-          inherit packages nvim version;
+          inherit packages nvim version vscode;
           workmuxSrc = workmux;
           skillsSrc = matt-skills;
         };

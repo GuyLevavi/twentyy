@@ -1,6 +1,6 @@
 # ONE package list, for pods and WSL: twentyx's tools plus the 20261013
 # pod-full set. gates/REQUIRED lists the commands a release may not lose.
-{ pkgs }:
+{ pkgs, vscode }:
 let
   local = pkgs.callPackage ./local.nix { };
   # util-linux whole would shadow the base image's mount, kill and friends.
@@ -14,7 +14,6 @@ with pkgs;
   # shells
   (fish.override { usePython = false; })
   nushell
-  local.xonsh
   carapace
   bash-completion
   starship
@@ -23,6 +22,7 @@ with pkgs;
   direnv
   fzf
   tmux
+  local.workmux
   tini # PID 1 in a pod
   taskset
 
@@ -103,12 +103,10 @@ with pkgs;
   local.openCodeReview
   bubblewrap
 
-  # credentials
-  passage
-  age
 
   # data
   sqlite
+  s5cmd
   local.postgresClient
   local.sqlit
   rainfrog # vim keys: PostgreSQL, MySQL, SQLite
@@ -139,7 +137,7 @@ with pkgs;
   kubernetes-helm
   skopeo
   dive
-  (callPackage ./vscode.nix { }).codeServer
+  vscode.codeServer
 
   # archives
   rsync

@@ -20,7 +20,6 @@ Nothing here has a network. `~/play` is yours to break; `./pod.sh reset` starts 
 
 ## Data
 - `sqlit`: `sqlite-play` (20000 rows) and `postgres-play` (password `play`)
-- `twentyy passage-init`, then save a password in sqlit and look at `passage ls`
 - `nu`, then `open data/sales.csv | group-by region --to-table | update items { get amount | math sum }`
 - `jless data/events.json`, `jq -s 'length' data/events.json`
 

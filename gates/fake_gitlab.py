@@ -1,6 +1,6 @@
 """The part of GitLab's generic package registry that publish.sh, CI and
 `twentyy update` use. fake_gitlab.py PORT DIR"""
-import hashlib, http.server, json, os, re, sys, urllib.parse
+import http.server, json, os, re, sys, urllib.parse
 
 port, root = int(sys.argv[1]), sys.argv[2]
 P = re.compile(r"^/api/v4/projects/7/packages")
@@ -64,7 +64,7 @@ class H(http.server.BaseHTTPRequestHandler):
         m = re.match(r"^/api/v4/projects/7/packages/(\d+)/package_files$", u.path)
         if m:
             d = os.path.join(root, *pk[int(m[1])])
-            return self.reply(200, json.dumps([{"file_name": x, "file_sha256": hashlib.sha256(open(os.path.join(d, x), "rb").read()).hexdigest()} for x in sorted(os.listdir(d))]).encode())
+            return self.reply(200, json.dumps([{"file_name": x, "size": os.path.getsize(os.path.join(d, x))} for x in sorted(os.listdir(d))]).encode())
         if u.path.endswith("/packages"):
             # GitLab matches package_name loosely: so does this.
             r = [{"id": i, "name": n, "version": v} for i, (n, v) in enumerate(pk)

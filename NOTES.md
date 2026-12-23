@@ -1,5 +1,33 @@
 # Release notes
 
+## 0.2.0
+
+- Everything in one release: podman and its helpers (WSL, installed by `twentyy update`), and
+  s5cmd in the tar. `twentyy debs`, `twentyy extras` and their packages are gone.
+- Gone: mc (s5cmd does S3) and xonsh (fish, nu, bash remain; a saved `xonsh` choice starts fish).
+- Nothing heavy compiles: stock pyarrow from the Nix cache, workmux's and ocr's release
+  binaries, opencode patched from the cached build.
+- No sha256 lists anywhere. Each carried part checks itself (`gzip -t`); `reassemble.sh` names
+  what to resend as `RESEND <file> 3 17-19`.
+- nixpkgs of 2026-12-09, workmux and opencode's skills of 2026-12-13. VS Code stays 1.115.0,
+  so the Windows kit stays `windows-1`.
+- Python on WSL as in twentyx: `python`, `python -m venv` and pip (Ubuntu's, from the debs). An
+  active venv's `bin/` is put back on PATH at each prompt, a venv made elsewhere (twentyx's
+  /nix/store Python) is named with how to remake it, and a CA path that does not exist here
+  (twentyx's `/var/lib/airgap-env`) is replaced by ours, with a one-line
+  notice naming the variable.
+- WSL: `~/win` links to your Windows profile (`%USERPROFILE%`, e.g. `/mnt/c/Users/<you>`).
+- No passage: keys go in `~/.config/twentyy/secrets.env` (0600, `twentyy link` makes it):
+  `TWENTYY_LLM_KEY=` for opencode, `GITLAB_TOKEN=` for git and `twentyy update`. In pods give
+  them as a Kubernetes secret instead. WSL git still uses Windows' login. sqlit asks for its
+  passwords each time. **Before you update**, copy your keys out: `passage show llm/key`,
+  `passage show git/<gitlab host>`.
+- Windows 10: when the kit's WSL MSI will not install, setup keeps its log
+  (`%TEMP%\twentyy-wsl-msi.log`), says why, and carries on with Windows' own WSL; with no WSL 2
+  kernel the distro becomes WSL 1 (everything but podman).
+- Inner, once: publish this folder, set `RELEASE`, push. `RELEASES.sha256`, `DEBS`, `EXTRAS`
+  and `debs.list` leave the repo with this pull.
+
 ## 0.1.1
 
 - workmux, with its opencode status plugin, the opencode skills, and the cluster tools

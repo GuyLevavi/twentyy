@@ -17,22 +17,6 @@ let
     install -Dm755 ${./scripts/fix-phdr-order.py} $out/bin/fix-phdr-order
     patchShebangs $out/bin/fix-phdr-order
   '';
-
-  arrow = pkgs.arrow-cpp.override {
-    enableFlight = false;
-    enableS3 = false;
-    enableGcs = false;
-    enableAzure = false;
-  };
-  python = python3.override {
-    self = python;
-    packageOverrides = _: super: {
-      pyarrow = (super.pyarrow.override { arrow-cpp = arrow; }).overridePythonAttrs (old: {
-        pythonImportsCheck = builtins.filter (m: m != "pyarrow.flight") old.pythonImportsCheck;
-        disabledTestPaths = (old.disabledTestPaths or [ ]) ++ [ "pyarrow/tests/test_flight_async.py" ];
-      });
-    };
-  };
 in
 {
   pbs310 = pbsPython {
@@ -105,23 +89,6 @@ in
       ''
     );
 
-  # xonsh dies at startup when the uid has no passwd entry, as in a pod.
-  xonsh = pkgs.xonsh.override {
-    python3 = python3.override {
-      packageOverrides = _: super: {
-        xonsh = super.xonsh.overridePythonAttrs (old: {
-          doCheck = false;
-          postPatch = (old.postPatch or "") + ''
-            substituteInPlace xonsh/prompt/base.py --replace-fail \
-              'return pwd.getpwuid(os.getuid()).pw_name' \
-              'return next((e.pw_name for e in pwd.getpwall() if e.pw_uid == os.getuid()), os.environ.get("SESSION_USER", "?"))'
-          '';
-        });
-      };
-    };
-    extraPackages = ps: [ ps.xonsh-direnv or pkgs.xonsh.xontribs.xonsh-direnv ];
-  };
-
   # opencode npm-installs this next to its config when it starts; offline that
   # blocks the UI for a minute. Locked to opencode's own version.
   opencodePlugin =
@@ -138,10 +105,10 @@ in
     };
 
   # psycopg2 (postgres) and sqlite3 are in its environment, so it never
-  # reaches for pip. nixpkgs' build carries every other driver and an arrow
-  # with three cloud SDKs (it needs pyarrow only as a table format).
+  # reaches for pip. The drivers we drop are the heavy ones; pyarrow is stock
+  # (cached), cloud SDKs and all, so nothing here compiles.
   # PYTHONPATH is dropped: a base image's would shadow its libraries.
-  sqlit = (sqlit-tui.override { python3Packages = python.pkgs; }).overridePythonAttrs (old: {
+  sqlit = sqlit-tui.overridePythonAttrs (old: {
     doCheck = false; # nixpkgs ran it
     dontCheckRuntimeDeps = true;
     dependencies = builtins.filter (
@@ -163,22 +130,49 @@ in
       "--theme tokyo-night"
       "--set-default"
       "PYTHON_KEYRING_BACKEND"
-      "keyring_passage.Keyring"
+      "keyring_none.Keyring"
     ];
     postInstall = (old.postInstall or "") + ''
-      install -m644 ${./keyring_passage.py} $out/${python.sitePackages}/keyring_passage.py
-      substituteInPlace $out/${python.sitePackages}/keyring_passage.py --replace-fail @age@ ${pkgs.age}/bin/age
+      install -m644 ${./keyring_none.py} $out/${python3.sitePackages}/keyring_none.py
     '';
   });
 
-  opencode = pkgs.opencode.overrideAttrs (old: {
-    nativeBuildInputs = old.nativeBuildInputs ++ [ fixPhdrOrder ];
-    postFixup = (old.postFixup or "") + ''
-      fix-phdr-order $out/bin/.opencode-wrapped
-    '';
-  });
+  # The cached build, copied and fixed: no rebuild.
+  opencode = pkgs.runCommand "opencode-${pkgs.opencode.version}" {
+    nativeBuildInputs = [ fixPhdrOrder ];
+    inherit (pkgs.opencode) meta version;
+  } ''
+    mkdir -p $out/bin
+    ln -s ${pkgs.opencode}/share $out/share
+    install -m755 ${pkgs.opencode}/bin/.opencode-wrapped $out/bin/.opencode-wrapped
+    fix-phdr-order $out/bin/.opencode-wrapped
+    sed 's|${pkgs.opencode}/bin/|'$out'/bin/|g' ${pkgs.opencode}/bin/opencode > $out/bin/opencode
+    chmod 755 $out/bin/opencode
+  '';
 
   openCodeReview = pkgs.callPackage ./open-code-review.nix { };
+
+  # Upstream's static release binary. Its status plugin comes from the workmux
+  # flake input (release.nix): bump both to the same release.
+  workmux = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "workmux";
+    version = "0.1.287";
+    src = pkgs.fetchurl {
+      url = "https://github.com/raine/workmux/releases/download/v${finalAttrs.version}/workmux-linux-amd64.tar.gz";
+      hash = "sha256-dZBd9cvyIhPWFVD8GALex/g2xcBP6i21p+LVqIUeS6I=";
+    };
+    sourceRoot = ".";
+    nativeBuildInputs = [ pkgs.installShellFiles ];
+    dontStrip = true;
+    installPhase = ''
+      install -Dm755 workmux $out/bin/workmux
+      export HOME=$TMPDIR
+      installShellCompletion --cmd workmux \
+        --bash <($out/bin/workmux completions bash) \
+        --fish <($out/bin/workmux completions fish)
+    '';
+    meta.mainProgram = "workmux";
+  });
 
   # pip source builds need a backend; with no index there is nowhere to get one.
   wheelhouse = pkgs.linkFarm "wheelhouse" (

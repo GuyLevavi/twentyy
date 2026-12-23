@@ -13,32 +13,33 @@ t() { local n="$1" o; shift; if o="$("$@" 2>&1)"; then ok "$n"; else bad "$n" "$
 v="$(sed -n 's/^VERSION=//p' "$d/MANIFEST")"
 
 echo "── what crosses"
-t "every file is text or small" bash -c "cd '$d-b64' && for f in *; do [ \$(stat -c %s \$f) -le 21000000 ] || exit 1; done; ! grep -lqP '[^\x00-\x7f]' *.part000"
-big="twentyy-$v.tar.gz" n="$(awk -v f="twentyy-$v.tar.gz" '$1 == f { print $2 }' "$d-b64/PARTS")"
+t "every file is text, none over 21 MB" bash -c "cd '$d-b64' && for f in *; do [ \$(stat -c %s \$f) -le 21000000 ] || exit 1; done; ! grep -lqP '[^\x00-\x7f]' *"
+big="twentyy-$v.tar.gz" n="$(awk -v f="twentyy-$v.tar.gz" '$1 == f { print $2 }' "$d-b64/FILES")"
+part() { printf '%s.%03dof%03d' "$big" "$1" "$n"; }
 echo "     $n parts"
 cp -rl "$d-b64" "$w/in"
 t "reassembles" sh "$w/in/reassemble.sh" "$w/out"
 t "identical to what was cut" diff -r "$d" "$w/out"
-t "again: nothing is redone" bash -c "sh '$w/in/reassemble.sh' '$w/out' | grep -q 'already there'"
 
 echo "── what goes wrong"
 cp -rl "$d-b64" "$w/hurt"
 h="$w/hurt"
-mv "$h/$big.part000" "$h/lost0"
+mv "$h/$(part 0)" "$h/lost0"
 o="$(sh "$h/reassemble.sh" "$w/out2" 2>&1)"; if grep -q 'RESULT: ok' <<<"$o"; then ok "a lost first part comes from its twin"; else bad "a lost first part comes from its twin" "$o"; fi
-mv "$h/$big.part003" "$h/lost3"; mv "$h/$big.part005" "$h/lost5"; mv "$h/$big.part006" "$h/lost6"
-cp "$h/$big.part009" "$w/p9" && mv "$w/p9" "$h/$big.part009" # its own inode
-printf X | dd of="$h/$big.part009" bs=1 seek=1000 conv=notrunc status=none
+mv "$h/$(part 3)" "$h/lost3"; mv "$h/$(part 5)" "$h/lost5"; mv "$h/$(part 6)" "$h/lost6"
+cp "$h/$(part 9)" "$w/p9" && mv "$w/p9" "$h/$(part 9)" # its own inode
+printf X | dd of="$h/$(part 9)" bs=1 seek=1000 conv=notrunc status=none
 o="$(sh "$h/reassemble.sh" "$w/out3" 2>&1)"
-if grep -qx 'RESEND 3 5-6 9' <<<"$o"; then ok "says in one line what to resend"; else bad "says in one line what to resend" "$o"; fi
+if grep -qx "RESEND $big 3 5-6 9" <<<"$o"; then ok "says in one line what to resend"; else bad "says in one line what to resend" "$o"; fi
 [ ! -e "$w/out3/$big" ] && ok "and makes no half file" || bad "and makes no half file"
-./split.sh --only "3 5-6 9" "$d" "$w/again" >/dev/null
-[ "$(ls "$w/again/resend" | wc -l)" = 4 ] && ok "split.sh --only makes just those" || bad "split.sh --only makes just those" "$(ls "$w/again/resend")"
-cp "$w/again/resend/"* "$h/"
+./split.sh --only "$big 3 5-6 9" "$d" "$w/again" >/dev/null
+[ "$(ls "$w/again" | grep -c "^$big")" = 4 ] && ok "split.sh --only makes just those" || bad "split.sh --only makes just those" "$(ls "$w/again")"
+cp "$w/again/$big".* "$h/"
 t "with them it completes" sh "$h/reassemble.sh" "$w/out3"
-cp -rl "$d-b64" "$w/crlf"; cp "$w/crlf/PARTS" "$w/pp" && mv "$w/pp" "$w/crlf/PARTS"; sed -i 's/$/\r/' "$w/crlf/PARTS"
-o="$(sh "$w/crlf/reassemble.sh" "$w/out4" 2>&1)"; grep -q 'lists themselves' <<<"$o" && ok "damaged lists are named" || bad "damaged lists are named" "$o"
-t "works in busybox sh" bash -c "podman run --rm --pull=never --network=none -v '$w/in:/in:ro' -v '$w:/w' docker.io/library/node:20.10.0-alpine3.18 sh /in/reassemble.sh /w/bb | grep -q 'RESULT: ok'"
+cp -rl "$d-b64" "$w/crlf"
+for f in FILES "$(part 1)"; do cp "$w/crlf/$f" "$w/pp" && mv "$w/pp" "$w/crlf/$f"; sed -i 's/$/\r/' "$w/crlf/$f"; done
+t "line ends turned CRLF on the way do not matter" sh "$w/crlf/reassemble.sh" "$w/out4"
+t "works in busybox sh" bash -c "podman run --rm --pull=missing --network=none -v '$w/in:/in:ro' -v '$w:/w' docker.io/library/node:20.10.0-alpine3.18 sh /in/reassemble.sh /w/bb | grep -q 'RESULT: ok'"
 
 echo "── the inner repo"
 git clone -q -b main "$w/out/inside.bundle" "$w/repo" 2>/dev/null
@@ -49,7 +50,7 @@ mkdir -p "$w/repo/local" && echo x > "$w/repo/local/ca-bundle.crt" && git -C "$w
 t "pulling it again merges over inner's local/" git -C "$w/repo" -c user.name=i -c user.email=i@i pull -q --no-rebase "$w/out/inside.bundle" main
 
 echo "── a clean box (Ubuntu, root, no network)"
-box() { podman run --rm --pull=never --network=none -v "$w:/w" "$@"; }
+box() { podman run --rm --pull=missing --network=none -v "$w:/w" "$@"; }
 o="$(box -e TERM=xterm-256color docker.io/library/ubuntu:24.04 bash -c '
     set -e
     r() { echo "## $1"; }
@@ -63,14 +64,15 @@ o="$(box -e TERM=xterm-256color docker.io/library/ubuntu:24.04 bash -c '
     ls -a ~ | grep -q bashrc.from-skel && echo kept-skel
     r again; $HOME/twentyy/bin/twentyy update --from /w/out
     r other; mkdir -p /tmp/o/opt/twentyy/releases/0.0.1 /tmp/rel; echo /etc/hostname > /tmp/o/opt/twentyy/releases/0.0.1/store-paths; echo 0.0.1 > /tmp/o/opt/twentyy/releases/0.0.1/VERSION; cp -a /opt/twentyy/current/bin /tmp/o/opt/twentyy/releases/0.0.1/bin; cp -a /opt/twentyy/current/share /tmp/o/opt/twentyy/releases/0.0.1/share
-    tar -czf /tmp/rel/twentyy-0.0.1.tar.gz -C /tmp/o opt; echo VERSION=0.0.1 > /tmp/rel/MANIFEST; (cd /tmp/rel && sha256sum * > SHA256SUMS)
+    tar -czf /tmp/rel/twentyy-0.0.1.tar.gz -C /tmp/o opt; echo VERSION=0.0.1 > /tmp/rel/MANIFEST
     $HOME/twentyy/bin/twentyy update --from /tmp/rel | grep current
     $HOME/twentyy/bin/twentyy rollback | grep current
     $HOME/twentyy/bin/twentyy rollback 0.0.1 | grep current
     r broken; echo /nix/store/nope >> /opt/twentyy/releases/0.0.1/store-paths
     $HOME/twentyy/bin/twentyy rollback '"$v"' | grep current
     $HOME/twentyy/bin/twentyy rollback 0.0.1 && echo WRONG || echo refused; readlink /opt/twentyy/current
-    r damaged; cp -r /w/out /tmp/d; printf X >> /tmp/d/'"$big"'; $HOME/twentyy/bin/twentyy update --from /tmp/d && echo WRONG || echo refused
+    r damaged; mkdir /tmp/d; echo VERSION=0.0.2 > /tmp/d/MANIFEST; head -c -1000 /tmp/rel/twentyy-0.0.1.tar.gz > /tmp/d/twentyy-0.0.2.tar.gz
+    $HOME/twentyy/bin/twentyy update --from /tmp/d && echo WRONG || echo refused; readlink /opt/twentyy/current
     r nixos; touch /etc/NIXOS; bash /w/out/install.sh --from /w/out && echo WRONG || echo refused
 ' 2>&1)"
 want() { if grep -Eq -- "$2" <<<"$o"; then ok "$1"; else bad "$1" "$o"; fi; }

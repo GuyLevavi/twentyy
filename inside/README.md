@@ -27,6 +27,7 @@ If the project asks for a login, first run `set GITLAB_TOKEN=<your token, read_a
 
 Then open **WezTerm**. It starts in the twentyy distro. In it, run `code .` to open VS Code
 on that folder.
+Your Windows profile (Desktop, Downloads) is at `~/win`.
 
 **Don't update VS Code.** The servers match 1.115.0 exactly, so a newer VS Code can't connect.
 Auto-update is off in its settings.
@@ -45,12 +46,8 @@ history, zoxide, ssh and glab login. It never changes the old home.
 | `twentyy doctor` | checks the setup and names what's wrong. Start here |
 | `twentyy update` | installs the newest release (WSL; pods get a new image instead) |
 | `twentyy rollback` | goes back to the previous release (WSL) |
-| `twentyy debs` | installs podman and the other native Ubuntu packages (WSL; setup runs it) |
-| `twentyy extras` | mc and s5cmd into ~/.local/bin (WSL: setup runs it; pods: once per home) |
 | `twentyy link` | relinks the dotfiles after a `git pull` |
-| `twentyy shell nu` | changes your shell: `fish` (default), `nu`, `xonsh` or `bash` |
-| `twentyy passage-init` | creates your password store, once |
-| `twentyy secret NAME` | a stored secret: on WSL its passphrase is asked once, ever; in pods once per 8 hours |
+| `twentyy shell nu` | changes your shell: `fish` (default), `nu` or `bash` |
 | `twentyy pids` | what is using the pod's process budget |
 
 ## Your own settings
@@ -69,18 +66,49 @@ request. Pods get it with the next image.
 Your git name and email go in `~/.gitconfig`:
 `git config --global user.name "…"` and `git config --global user.email "…"`.
 
-## Pushing to GitLab
+## Your keys: opencode and GitLab
 
-git never asks for a password in the terminal. On WSL it uses the login your Windows clone
-already made (Git for Windows' credential manager). Anywhere else, and in pods, store a
-GitLab token once (scopes `read_repository`, `write_repository`):
+Two secrets, both optional: `TWENTYY_LLM_KEY` (opencode's model key) and `GITLAB_TOKEN` (a
+GitLab token with `read_repository` and `write_repository`, for git and `twentyy update`). git
+gets `GITLAB_TOKEN` only for this project's GitLab. Never commit either, and never put them in
+a project's `.env`.
+
+### On WSL
+
+Your distro is yours alone, so a file is enough. `twentyy link` made it, readable only by you:
 
 ```sh
-twentyy passage-init                 # once: your password store
-passage insert git/<gitlab host>     # paste the token
+$EDITOR ~/.config/twentyy/secrets.env
 ```
 
-git asks for the store's passphrase once per 8 hours.
+```sh
+TWENTYY_LLM_KEY=sk-...
+GITLAB_TOKEN=glpat-...       # optional here: git already uses your Windows login
+```
+
+opencode (also from VS Code), git and `twentyy update` read it when they start: nothing to
+restart. `twentyy doctor` checks that it is `0600`.
+
+### In a RunAI pod
+
+Here the file is the wrong place. Every pod runs as the same user on a shared PVC, so anyone
+with a pod on it can read your `/data/<you>/twentyy`. Instead, give the pod the keys as
+environment variables **from a credential**:
+
+1. In the RunAI UI: your avatar > **Settings** > **+ CREDENTIAL** > **Generic secret**. Name it
+   (for example `twentyy-keys`) and add `TWENTYY_LLM_KEY` and, if you push from the pod,
+   `GITLAB_TOKEN`. A user credential is visible only to you.
+2. In the workload form, under **Environment variables**, add each one with **Credential** as
+   the source (not a plain value), naming `twentyy-keys` and the key.
+
+A variable typed as a plain value in the workload form is stored in the workload's spec, and
+everyone who can see the workload (your project, often other teams' admins) can read it.
+A credential keeps the value out of the spec. The value is still in the running pod's
+environment, so anyone who can `exec` into that pod can see it. Don't share your pods.
+
+If your RunAI has no user credentials, ask the admins for a Kubernetes secret in your
+project and use it the same way. As a last resort, put the file on the PVC, knowing that
+others can read it.
 
 ## When something breaks
 

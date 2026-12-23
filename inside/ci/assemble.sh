@@ -17,14 +17,12 @@ if [ -r local/ca-bundle.crt ]; then
 fi
 W="$(mktemp -d)"
 
-fetch() { # FILE: from the release's package, checked against its own list
+fetch() { # FILE: from the release's package
     local auth=(--header "JOB-TOKEN: ${CI_JOB_TOKEN:-}")
     [ -n "${CI_JOB_TOKEN:-}" ] || auth=(--header "PRIVATE-TOKEN: ${GITLAB_TOKEN:?set GITLAB_TOKEN}")
     curl -fsSL --retry 3 --connect-timeout 20 "${auth[@]}" -o "$W/$1" \
         "$GITLAB_API/projects/$PROJECT_ID/packages/generic/$PACKAGE/$REL/$1" || die "cannot fetch $1 of $PACKAGE $REL"
-    [ "$1" = SHA256SUMS ] || (cd "$W" && grep "  $1\$" SHA256SUMS | sha256sum -c --quiet) || die "$1 is damaged"
 }
-fetch SHA256SUMS
 CRANE="$(command -v crane || true)"
 if [ -z "$CRANE" ]; then
     fetch crane

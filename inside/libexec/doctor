@@ -78,15 +78,16 @@ else
 fi
 
 say credentials
-id="$HOME/.passage/identities"
-if [ ! -e "$id" ]; then
-    note "no passage store: twentyy passage-init"
-elif grep -aqE '^(age-encryption.org/|-----BEGIN AGE)' "$id"; then
-    ok "the passage key is encrypted"
+s="$HOME/.config/twentyy/secrets.env"
+if [ ! -s "$s" ]; then
+    note "no keys in ~/.config/twentyy/secrets.env (TWENTYY_LLM_KEY=, GITLAB_TOKEN=)"
+elif [ "$(stat -c %a "$s")" != 600 ]; then
+    bad "$s is not 0600: chmod 600 it"
+elif [ "${SESSION_DURABLE:-}" = yes ]; then
+    note "secrets.env is on the PVC, readable by every pod on it: give the pod a Kubernetes secret instead"
 else
-    bad "the passage key is NOT encrypted, and everyone on this PVC can read it"
+    ok "secrets.env is yours alone"
 fi
-[ ! -e "$HOME/.passage" ] || [ "$(stat -c %a "$HOME/.passage")" = 700 ] || bad "$HOME/.passage is not 0700"
 for f in .config/glab-cli/config.yml .git-credentials .netrc; do
     if [ -s "$HOME/$f" ] && [ "${SESSION_DURABLE:-}" = yes ] && grep -qiE 'token: *[^ ]|password|://[^/]+:[^/]+@' "$HOME/$f"; then
         note "~/$f holds a plain token, readable by every pod on this PVC"

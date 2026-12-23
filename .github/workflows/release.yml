@@ -1,0 +1,60 @@
+# Builds the tar and runs the quick gates on every push and pull request.
+# Run by hand with `release` ticked, it cuts the release with ./release.sh and
+# attaches dist/<ver>-b64 (the parts to carry) to a draft GitHub release.
+name: release
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: cut the release and attach its parts
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      # The closure unpacks to about 12 GB; the runner's preinstalled SDKs make room.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo docker image prune -af >/dev/null
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # release.sh splits inside/ out of the history
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            max-jobs = auto
+      - name: Podman
+        run: podman --version && podman info --format '{{.Host.Security.Rootless}}'
+      - name: Build and the quick gates
+        if: ${{ !inputs.release }}
+        run: ./pod.sh build && ./pod.sh test
+      - name: Release
+        if: ${{ inputs.release }}
+        run: |
+          git config user.name ci && git config user.email ci@localhost
+          ./release.sh
+      - name: Build times and the sqlit size question
+        if: ${{ always() }}
+        continue-on-error: true
+        run: ./ci/report-builds.sh
+      - name: Attach the parts to a draft release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(cat VERSION)"
+          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "twentyy $v" --notes-file "dist/$v/NOTES.md"
+          gh release upload "v$v" dist/"$v"-b64/*

@@ -12,7 +12,8 @@ ff -f lavfi -i testsrc2=s=320x180:d=4 -c:v libx264 -pix_fmt yuv420p c.mp4
 ff -f lavfi -i testsrc=s=160x120:d=1 d.gif
 echo '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><defs><linearGradient id="g"><stop offset="0" stop-color="#7aa2f7"/><stop offset="1" stop-color="#ff9e64"/></linearGradient></defs><rect width="300" height="200" fill="url(#g)"/></svg>' > e.svg
 magick b.jpg f.webp
-magick -size 300x400 gradient:'#7aa2f7-#1a1b26' g.pdf
+# A picture, not a gradient: a row of one colour is one escape inside tmux.
+magick b.jpg g.pdf
 echo text > t.txt
 if python3.12 -I /gates/pty.py dumb-tmux "$PWD/t.txt" >/dev/null 2>&1; then echo "FAIL the check cannot tell text from an image"; fails=1; fi
 for f in a.png b.jpg c.mp4 d.gif e.svg f.webp g.pdf; do

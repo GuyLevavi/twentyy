@@ -22,9 +22,9 @@ in
       t=$(readlink $l)
       case "$t" in ${basedpyright}/*) ln -sfn "$out''${t#${basedpyright}}" $l ;; esac
     done
-    ${defaults "$out/lib/node_modules/pyright-root/dist/pyright.js"}
-    ${defaults "$out/lib/node_modules/pyright-root/dist/pyright-langserver.js"}
-    ${lsp "$out/lib/node_modules/pyright-root/dist/pyright-langserver.js"}
+    ${defaults "$out/lib/node_modules/basedpyright/dist/pyright.js"}
+    ${defaults "$out/lib/node_modules/basedpyright/dist/pyright-langserver.js"}
+    ${lsp "$out/lib/node_modules/basedpyright/dist/pyright-langserver.js"}
   '';
   extension =
     let

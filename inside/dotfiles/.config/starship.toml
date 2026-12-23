@@ -185,6 +185,5 @@ disabled = false
 fish_indicator = ""
 bash_indicator = "bash "
 nu_indicator = "nu "
-xonsh_indicator = "xonsh "
 style = "bold green"
 format = "[$indicator]($style)"
