@@ -102,6 +102,9 @@ with pkgs;
   local.opencode
   local.openCodeReview
   local.codegraph
+  # experimental, beside opencode
+  local.opencode2
+  local.pi
   rtk
   bubblewrap
 

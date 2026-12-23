@@ -141,6 +141,46 @@ if [ -r "$REPO/local/opencode.json" ] && { [ -L "$p" ] || [ ! -e "$p" ]; }; then
     ln -sfn "$REPO/local/opencode.json" "$p"
 fi
 
+# The experimental agents take what opencode has. Theirs stays theirs: only a
+# missing file or a link is ever (re)linked.
+ours() { # TARGET LINK
+    if [ -e "$1" ] && { [ -L "$2" ] || [ ! -e "$2" ]; }; then
+        mkdir -p "${2%/*}"
+        ln -sfn "$1" "$2"
+    fi
+}
+oc="$HOME/.config/opencode"
+for f in AGENTS.md opencode.jsonc opencode.json skills; do ours "$oc/$f" "$HOME/.config/opencode2/$f"; done
+for f in "$CUR"/share/opencode2/plugins/*; do ours "$f" "$HOME/.config/opencode2/plugins/${f##*/}"; done
+for f in "$CUR"/share/pi/extensions/*; do ours "$f" "$HOME/.pi/agent/extensions/${f##*/}"; done
+ours "$oc/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
+ours "$oc/AGENTS.md" "$HOME/.config/pi/AGENTS.md"
+# A real file, because opencode 2 writes it.
+cj="$HOME/.config/opencode2/cli.json"
+[ -e "$cj" ] || printf '{ "$schema": "https://opencode.ai/v2/cli.json", "theme": { "name": "tokyonight" } }\n' > "$cj"
+# pi and Pi Roam read providers in a format of their own: opencode.json's, translated.
+# The key is a command, run per request: Pi Roam does not see the launcher's variables.
+if [ -r "$oc/opencode.json" ]; then
+    pm="$STATE/pi-models.json"
+    if (umask 077 && "$CUR/bin/jq" -f "$REPO/libexec/pi-models.jq" "$oc/opencode.json" > "$pm.new" 2>/dev/null); then
+        mv "$pm.new" "$pm"
+        ours "$pm" "$HOME/.pi/agent/models.json"
+        ours "$pm" "$HOME/.config/pi/server/default/models.json"
+    else
+        rm -f "$pm.new"
+        echo "pi: could not translate ~/.config/opencode/opencode.json, no models from it"
+    fi
+fi
+# pi prefers AWS Bedrock to an unnamed provider when S3's variables are set. A real
+# file, because pi writes it.
+ps="$HOME/.pi/agent/settings.json"
+if [ ! -e "$ps" ] && [ -e "$HOME/.pi/agent/models.json" ]; then
+    "$CUR/bin/jq" '(.model // (.provider | to_entries[0] | "\(.key)/\(.value.models | keys[0])") | capture("^(?<p>[^/]+)/(?<m>.+)$")) | {defaultProvider: .p, defaultModel: .m}' \
+        "$oc/opencode.json" > "$ps" 2>/dev/null && [ -s "$ps" ] || rm -f "$ps"
+fi
+# Pi Roam refuses config others may write to, which a PVC's umask allows.
+chmod go-w "$HOME/.config/pi" "$HOME/.config/pi/server" "$HOME/.config/pi/server/default" 2>/dev/null || true
+
 # The team's extensions (vsix/ in this repo), into both VS Code servers. Again only
 # when the file changed.
 seen="$STATE/vsix"

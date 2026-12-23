@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Launch the experimental agents, by the name this is called as: pi, pi-roam, opencode2.
+set -euo pipefail
+name="${0##*/}"
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=agent-env.sh
+. "$HERE/agent-env.sh"
+agent_env
+if [ "$name" = opencode2 ]; then
+    # Apart from opencode 1: it cannot load 1's plugins, and must not touch its sessions.
+    export OPENCODE_CONFIG_DIR="$HOME/.config/opencode2"
+    export OPENCODE_DB="$HOME/.local/share/opencode/opencode2.db"
+    # Its shared background server would outlive it, with the first start's key.
+    case "${1:-}" in
+        web) # Ours: that background server on a port to forward, and a link that signs in.
+            f="$OPENCODE_CONFIG_DIR/service.json"
+            # Its own default is in the range Windows hands out to other programs.
+            "$BIN/jq" -e .port "$f" >/dev/null 2>&1 || "$BIN/opencode2" service set port 4097
+            web_hint "$("$BIN/jq" .port "$f")"
+            # Its stderr advises listening on every interface; shown only when it fails.
+            err="$(mktemp)"
+            "$BIN/opencode2" pair 2>"$err" || { cat "$err" >&2; exit 1; }
+            rm -f "$err"
+            echo "It runs until: opencode2 service stop"
+            exit
+            ;;
+        run | mini) set -- "$1" --standalone "${@:2}" ;;
+        "" | -c | --continue | -s | --session | -p | --prompt | --auto | /* | .*) set -- --standalone "$@" ;;
+    esac
+fi
+if [ "$name" = pi-roam ]; then
+    case "${1:-}" in "" | start | restart) web_hint 8799 ;; esac
+fi
+exec "$BIN/$name" "$@"
