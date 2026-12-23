@@ -24,6 +24,9 @@ For a small model with little or no thinking (Qwen), two tools that cut what it 
 - These pages and Pi Roam's listen on localhost only. On WSL, open the printed address in
   Windows. For a pod, run the `runai workspace port-forward` line they print in WSL first, with
   the same port on both sides. code-server's `/proxy/<port>/` does not work for them.
+- A new terminal, ssh login, `runai exec` or tmux window starts with where you are (fastfetch): user
+  and pod, the pod's CPU and memory limits, its GPUs, twentyy's version. Not in splits, scripts or
+  nested shells. `TWENTYY_GREET=0` in `~/.config/twentyy/env` turns it off.
 - Inner, once: in `local/opencode.json`, give the model `"attachment": true` and
   `"modalities": {"input": ["text", "image"], "output": ["text"]}` so opencode sends it images.
   Then publish this folder, set `RELEASE`, push.

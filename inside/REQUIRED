@@ -1,6 +1,6 @@
 # Commands a release may not lose. Read by twentyy doctor and gates/.
 fish nu carapace starship zoxide atuin direnv fzf tmux workmux tini taskset infocmp
-rg fd bat eza git git-lfs delta lazygit jq yq btop dust sd tree file less just hyperfine watchexec sponge
+rg fd bat eza git git-lfs delta lazygit jq yq btop fastfetch dust sd tree file less just hyperfine watchexec sponge
 yazi chafa resvg magick pdftoppm tldr glow
 strace lsof readelf patchelf patch killall procs
 openssl ssh sshd scp curl dig ip nginx

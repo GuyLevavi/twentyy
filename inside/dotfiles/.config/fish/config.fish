@@ -24,7 +24,11 @@ if test "$TWENTYY_PIN" != 0; and set -q TWENTYY_CPUS; and test -r /opt/twentyy/r
 end
 
 status is-interactive; or exit
-set -g fish_greeting
+# Only the terminal's first shell (its session leader), not a fish typed inside another.
+function fish_greeting
+    read -l stat </proc/self/stat
+    test (string split ' ' -- $stat)[6] = $fish_pid; and /opt/twentyy/repo/libexec/greet
+end
 # A remote emulator may announce a TERM we have no terminfo for.
 infocmp $TERM >/dev/null 2>&1; or set -gx TERM xterm-256color
 
