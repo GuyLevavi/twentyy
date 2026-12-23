@@ -8,6 +8,10 @@ let
     mkdir -p $out/bin
     ln -s ${pkgs.util-linuxMinimal}/bin/taskset $out/bin/taskset
   '';
+  # The binary alone: its completions would bring a second Python, 135 MB.
+  fastfetch = pkgs.runCommand "fastfetch" { } ''
+    install -D ${pkgs.fastfetch-unwrapped}/bin/fastfetch $out/bin/fastfetch
+  '';
 in
 with pkgs;
 [
@@ -38,6 +42,7 @@ with pkgs;
   jq
   yq-go
   btop
+  fastfetch
   dust
   sd
   tree
