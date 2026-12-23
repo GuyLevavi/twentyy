@@ -45,7 +45,8 @@ pi-roam stop         # when you're done: it doesn't stop by itself
 
 ## In the browser
 
-Three agents have a web page. Each listens on localhost only and prints what to open.
+Three agents have a web page: this is the opencode GUI. Each listens on localhost only. There is
+no desktop app for any of them here.
 
 | Command | Address | Sign-in | Stops with |
 |---|---|---|---|
@@ -53,8 +54,11 @@ Three agents have a web page. Each listens on localhost only and prints what to 
 | `opencode2 web` | port 4097 | the link it prints, once, within 5 minutes; run it again for a new one | `opencode2 service stop` |
 | `pi-roam` | port 8799 | the owner link it prints | `pi-roam stop` |
 
-**On WSL:** open the printed address in your Windows browser (`o <address>`). WSL forwards
-localhost.
+**On WSL:** each command opens its page by itself, in a window of its own (Edge without tabs or
+address bar; your default browser if there's no Edge). opencode 2 and Pi Roam are signed in
+already; opencode's window asks for user `opencode` and the printed password. Closed the
+window? Run the command again (for `opencode web`, which stays in the foreground, Ctrl-C first,
+or open http://localhost:4096).
 
 **In a pod:** forward the port from WSL, then open the printed address in Windows:
 
