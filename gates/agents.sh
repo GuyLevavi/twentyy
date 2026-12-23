@@ -48,12 +48,18 @@ has "opencode web takes the one it made" 200 code -u "opencode:$(cat ~/.config/t
 has "a pod's page says how to reach it" 'port-forward ws --port 4097:4097' env RUNAI_JOB_NAME=ws timeout 60 opencode2 web
 has "opencode2 web gives a sign-in link" 'http://127.0.0.1:4097/auth/connect/' timeout 60 opencode2 web
 has "opencode2 web wants that link" 401 code http://127.0.0.1:4097/api/session
+mkdir -p ~/winbin
+printf '#!/bin/bash\necho "$*" >> ~/win.log\n' > ~/winbin/powershell.exe
+chmod +x ~/winbin/powershell.exe
+wsl() { WSL_DISTRO_NAME=x PATH="$HOME/winbin:$PATH" timeout 60 "$@" > /dev/null 2>&1; cat ~/win.log; }
+has "on WSL opencode2 web opens a window" "msedge '--app=http://127.0.0.1:4097/auth/connect/" wsl opencode2 web
 timeout 20 opencode2 service stop > /dev/null
 
 has "pi-roam starts" 'http://127.0.0.1:8799/_pi-roam/sign-in' timeout 60 pi-roam
 has "pi-roam runs" '^running' timeout 20 pi-roam status
 has "pi-roam takes the inner provider" '/providers/p +applied' timeout 20 pi-roam config check
 has "pi-roam serves its page" '<html' curl -s http://127.0.0.1:8799/
+has "on WSL pi-roam opens a window" "msedge '--app=http://127.0.0.1:8799/_pi-roam/sign-in" wsl pi-roam
 has "pi-roam stops" stopped timeout 30 pi-roam stop
 
 echo

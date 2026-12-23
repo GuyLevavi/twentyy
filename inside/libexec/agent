@@ -19,8 +19,10 @@ if [ "$name" = opencode2 ]; then
             web_hint "$("$BIN/jq" .port "$f")"
             # Its stderr advises listening on every interface; shown only when it fails.
             err="$(mktemp)"
-            "$BIN/opencode2" pair 2>"$err" || { cat "$err" >&2; exit 1; }
+            out="$("$BIN/opencode2" pair 2>"$err")" || { cat "$err" >&2; exit 1; }
             rm -f "$err"
+            printf '%s\n' "$out"
+            app_window "$(grep -o 'http://[^ ]*' <<< "$out" | head -1)"
             echo "It runs until: opencode2 service stop"
             exit
             ;;
@@ -29,6 +31,13 @@ if [ "$name" = opencode2 ]; then
     esac
 fi
 if [ "$name" = pi-roam ]; then
-    case "${1:-}" in "" | start | restart) web_hint 8799 ;; esac
+    case "${1:-}" in "" | start | restart)
+        web_hint 8799
+        out="$("$BIN/pi-roam" "$@")" || { printf '%s\n' "$out"; exit 1; }
+        printf '%s\n' "$out"
+        app_window "$(grep -o 'http://[^ ]*' <<< "$out" | tail -1)"
+        exit
+        ;;
+    esac
 fi
 exec "$BIN/$name" "$@"

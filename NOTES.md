@@ -21,9 +21,10 @@ For a small model with little or no thinking (Qwen), two tools that cut what it 
     It needs an `/etc/passwd` entry, so a pod whose `/etc/passwd` is read-only cannot run it.
 - opencode in the browser: `opencode web` (port 4096, user `opencode`, the password it prints) and
   `opencode2 web` (port 4097, a link that signs in once; it runs until `opencode2 service stop`).
-- These pages and Pi Roam's listen on localhost only. On WSL, open the printed address in
-  Windows. For a pod, run the `runai workspace port-forward` line they print in WSL first, with
-  the same port on both sides. code-server's `/proxy/<port>/` does not work for them.
+- These pages and Pi Roam's listen on localhost only. On WSL they open by themselves in a
+  window of their own (Edge without tabs or address bar; no Edge: your browser). `opencode web`'s
+  asks for the password it printed. For a pod, run the `runai workspace port-forward` line they
+  print in WSL first, with the same port on both sides. code-server's `/proxy/<port>/` does not work for them.
 - Inner, once: in `local/opencode.json`, give the model `"attachment": true` and
   `"modalities": {"input": ["text", "image"], "output": ["text"]}` so opencode sends it images.
   Then publish this folder, set `RELEASE`, push.
