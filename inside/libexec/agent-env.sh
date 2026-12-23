@@ -39,3 +39,11 @@ agent_env() {
 web_hint() { # PORT
     [ -z "${RUNAI_JOB_NAME:-}" ] || printf 'From WSL first: runai workspace port-forward %s --port %s:%s\n' "$RUNAI_JOB_NAME" "$1" "$1" >&2
 }
+
+# On WSL, a page in a window of its own: Edge's app mode, as every Windows has Edge.
+# Without it, the default browser.
+app_window() { # URL
+    [ -n "${WSL_DISTRO_NAME:-}" ] && [ -n "$1" ] || return 0
+    powershell.exe -NoProfile -Command "Start-Process msedge '--app=$1'" > /dev/null 2>&1 < /dev/null \
+        || explorer.exe "$1" || true
+}
