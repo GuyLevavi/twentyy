@@ -11,6 +11,13 @@ For a small model with little or no thinking (Qwen), two tools that cut what it 
   before `rg`, and to run `codegraph init` when there is no index.
 - rtk 1.3.0: opencode's shell commands (git, tests, builds, ls) come back shortened. Files are
   read in full. `RTK_DISABLED=1 <command>` gives the full output; AGENTS.md says so.
+- Experimental, beside opencode, which stays the default. All three take opencode's provider, key,
+  AGENTS.md and codegraph from `twentyy link`; nothing to set up inside.
+  - `opencode2` (2.5.0): its own config (`~/.config/opencode2`) and sessions. No language servers.
+  - `pi` (1.11.0): a small agent with a much shorter prompt. It never asks before running a
+    command. Its `/model` thinking levels do nothing: the model's options are opencode.json's.
+  - `pi-roam` (1.11.0, alpha): pi in the browser. It prints a sign-in link on port 8799, and
+    `pi-roam stop` ends it; until then it keeps about 450 MB. Its agents have your full access.
 - Inner, once: in `local/opencode.json`, give the model `"attachment": true` and
   `"modalities": {"input": ["text", "image"], "output": ["text"]}` so opencode sends it images.
   Then publish this folder, set `RELEASE`, push.

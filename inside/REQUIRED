@@ -8,6 +8,7 @@ nvim vi vim tree-sitter basedpyright basedpyright-langserver ruff bash-language-
 yaml-language-server vscode-json-language-server lua-language-server taplo tombi package-version-server
 markdown-oxide debugpy-adapter stylua shellcheck shfmt
 opencode ocr bwrap git-credential-twentyy codegraph rtk
+opencode2 pi pi-roam
 sqlite3 sqlitedump sqlit s5cmd rainfrog vi-mongo mongosh kcat kafkactl posting psql pg_dump pg_dumpall pg_restore createdb dropdb pg_isready jless ffmpeg ffprobe
 python3.10 python3.11 python3.12 python3.13 uv make node npm
 glab oc kubectl k9s kubectx kubens stern helm skopeo dive code-server

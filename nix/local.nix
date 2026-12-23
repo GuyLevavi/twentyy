@@ -128,6 +128,59 @@ in
     install -Dm644 $HOME/.config/opencode/plugins/rtk.ts $out/rtk.ts
   '';
 
+  # The same two for pi, and for opencode 2, whose plugin folder is its own.
+  piExtensions = pkgs.runCommand "pi-extensions" { } ''
+    export HOME=$TMPDIR
+    ${pkgs.rtk}/bin/rtk init -g --agent pi >/dev/null
+    install -Dm644 $HOME/.pi/agent/extensions/rtk.ts $out/rtk.ts
+  '';
+
+  # pi and Pi Roam, from one npm lock. Re-lock: `npm install --package-lock-only
+  # --ignore-scripts` in nix/pi. Roam refuses a Node older than 26.15.1, which
+  # nixpkgs does not have yet.
+  pi =
+    let
+      node26 = pkgs.stdenv.mkDerivation (finalAttrs: {
+        pname = "nodejs-bin";
+        version = "26.15.1";
+        src = pkgs.fetchurl {
+          url = "https://nodejs.org/dist/v${finalAttrs.version}/node-v${finalAttrs.version}-linux-x64.tar.xz";
+          hash = "sha256-OC5/iklsJC/PogY9I9eQTLWwYppssFniZUjwR1EeQa4=";
+        };
+        nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+        buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+        dontStrip = true;
+        installPhase = "install -Dm755 bin/node $out/bin/node";
+      });
+      modules = pkgs.importNpmLock.buildNodeModules {
+        npmRoot = ./pi;
+        inherit (pkgs) nodejs;
+        derivationArgs.npmFlags = [ "--ignore-scripts" ];
+      };
+    in
+    pkgs.runCommand "pi-${(lib.importJSON ./pi/package.json).dependencies."@earendil-works/pi-roam"}"
+      { nativeBuildInputs = [ pkgs.makeBinaryWrapper ]; }
+      ''
+        mkdir -p $out/lib
+        cp -r ${modules}/node_modules $out/lib/node_modules
+        chmod -R u+w $out/lib
+        cd $out/lib/node_modules
+        find . -name '*.map' -delete
+        find @earendil-works/pi-env/bin -mindepth 1 -maxdepth 1 ! -name pi-env-linux-x64 -exec rm -r {} +
+        # Binary wrappers: a bash one would take the preload back (restore-preload.sh).
+        makeWrapper ${pkgs.nodejs}/bin/node $out/bin/pi \
+          --add-flags $out/lib/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js
+        makeWrapper ${node26}/bin/node $out/bin/pi-roam \
+          --add-flags $out/lib/node_modules/@earendil-works/pi-roam/dist/pi-roam.js
+      '';
+
+  # opencode 2 under its own name; --check is fixPhdrOrder's reason, above.
+  opencode2 = pkgs.runCommand "opencode2-${pkgs.opencode2.version}" { nativeBuildInputs = [ fixPhdrOrder ]; } ''
+    fix-phdr-order --check ${pkgs.opencode2}/bin/.opencode-wrapped
+    mkdir -p $out/bin
+    ln -s ${pkgs.opencode2}/bin/opencode $out/bin/opencode2
+  '';
+
   # opencode npm-installs this next to its config when it starts; offline that
   # blocks the UI for a minute. Locked to opencode's own version.
   opencodePlugin =

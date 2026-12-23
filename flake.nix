@@ -38,7 +38,12 @@
       pkgs = import nixpkgs {
         inherit system;
         config.allowUnfree = true;
-        overlays = [ (_: _: { inherit (nixpkgs-opencode.legacyPackages.${system}) opencode; }) ];
+        overlays = [
+          (_: prev: {
+            inherit (nixpkgs-opencode.legacyPackages.${system}) opencode;
+            opencode2 = prev.opencode;
+          })
+        ];
       };
       vscode = pkgsVscode.callPackage ./nix/vscode.nix { };
       nvim = pkgs.callPackage ./nix/nvim.nix { };
@@ -48,7 +53,7 @@
     {
       packages.${system} = {
         inherit nvim;
-        inherit (local) sqlit opencode;
+        inherit (local) sqlit opencode opencode2 pi;
         # Static, so inner's CI runs it with no /nix/store.
         crane = pkgs.go-containerregistry.overrideAttrs (old: {
           env = (old.env or { }) // { CGO_ENABLED = "0"; };

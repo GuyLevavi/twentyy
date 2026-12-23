@@ -48,6 +48,10 @@ runCommand "twentyy-release-${version}" { passthru = { inherit env; }; } ''
   mkdir $out/share/opencode/plugins
   cp ${workmuxSrc}/resources/opencode/plugins/workmux-status.ts $out/share/opencode/plugins/
   cp ${local.rtkPlugin}/rtk.ts $out/share/opencode/plugins/
+  mkdir -p $out/share/opencode2/plugins $out/share/pi/extensions
+  cp -r ${workmuxSrc}/resources/opencode/v2/workmux-status $out/share/opencode2/plugins/
+  cp ${local.rtkPlugin}/rtk.ts $out/share/opencode2/plugins/
+  cp ${workmuxSrc}/resources/pi/extensions/workmux-status.ts ${local.piExtensions}/rtk.ts $out/share/pi/extensions/
   mkdir $out/share/opencode/skills
   ${lib.concatMapStrings (s: "cp -r ${s} $out/share/opencode/skills/
 ") skills}
