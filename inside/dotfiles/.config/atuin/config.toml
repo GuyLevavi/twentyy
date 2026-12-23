@@ -3,5 +3,3 @@ inline_height = 20
 style = "compact"
 update_check = false
 
-[theme]
-name = "tokyonight"

@@ -41,12 +41,12 @@ o="$(sh "$w/crlf/reassemble.sh" "$w/out4" 2>&1)"; grep -q 'lists themselves' <<<
 t "works in busybox sh" bash -c "podman run --rm --pull=never --network=none -v '$w/in:/in:ro' -v '$w:/w' docker.io/library/node:20.10.0-alpine3.18 sh /in/reassemble.sh /w/bb | grep -q 'RESULT: ok'"
 
 echo "── the inner repo"
-git clone -q -b inner-main "$w/out/inside.bundle" "$w/repo" 2>/dev/null
+git clone -q -b main "$w/out/inside.bundle" "$w/repo" 2>/dev/null
 t "clones from the bundle" test -x "$w/repo/bin/twentyy"
 t "is inside/, exactly" bash -c "[ \"\$(cd '$w/repo' && git ls-files -s | sha256sum)\" = \"\$(git ls-files -s inside | sed 's|\tinside/|\t|' | sha256sum)\" ]"
 t "has nothing of Nix and nothing of outside" bash -c "cd '$w/repo' && ! find . -name '*.nix' | grep -q . && ! git log --all --name-only --format= | grep -E '^(nix|gates|pod|docs)/|flake' "
 mkdir -p "$w/repo/local" && echo x > "$w/repo/local/ca-bundle.crt" && git -C "$w/repo" add -A && git -C "$w/repo" -c user.name=i -c user.email=i@i commit -qm local
-t "pulling it again merges over inner's local/" git -C "$w/repo" -c user.name=i -c user.email=i@i pull -q --no-rebase "$w/out/inside.bundle" inner-main
+t "pulling it again merges over inner's local/" git -C "$w/repo" -c user.name=i -c user.email=i@i pull -q --no-rebase "$w/out/inside.bundle" main
 
 echo "── a clean box (Ubuntu, root, no network)"
 box() { podman run --rm --pull=never --network=none -v "$w:/w" "$@"; }

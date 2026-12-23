@@ -12,7 +12,7 @@ PAGER=less
 LESS=-FRX
 GIT_TERMINAL_PROMPT=0
 FZF_CTRL_R_COMMAND=
-FZF_DEFAULT_OPTS=--layout=reverse --info=inline-right --color=bg+:#283457,bg:#16161e,border:#27a1b9,fg:#c0caf5,gutter:#16161e,header:#ff9e64,hl+:#2ac3de,hl:#2ac3de,info:#545c7e,marker:#ff007c,pointer:#ff007c,prompt:#2ac3de,query:#c0caf5:regular,scrollbar:#27a1b9,separator:#ff9e64,spinner:#ff007c
+FZF_DEFAULT_OPTS=--layout=reverse --info=inline-right --color=16
 BAT_THEME=tokyonight_night
 BAT_CACHE_PATH=/opt/twentyy/current/share/bat
 GLAMOUR_STYLE=tokyo-night

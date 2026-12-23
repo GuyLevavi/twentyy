@@ -33,7 +33,8 @@ for f in *; do
     printf '%s %s %s\n' "$f" "$n" "$(sha256sum "$f" | cut -d' ' -f1)" >> "$out/PARTS"
 done
 cd "$out"
-sha256sum -- *.part[0-9][0-9][0-9] > PARTS.sha256
+: > PARTS.sha256
+for p in *.part[0-9][0-9][0-9]; do [ ! -e "$p" ] || sha256sum -- "$p" >> PARTS.sha256; done
 cp "$here/reassemble.sh" .
 sha256sum reassemble.sh PARTS PARTS.sha256 PLAIN > SUMS
 if [ -n "$only" ]; then

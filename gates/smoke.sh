@@ -72,6 +72,12 @@ node --version
 make --version
 sqlite3 --version
 psql --version
+rainfrog --version
+vi-mongo --version
+mongosh --version
+kcat -V
+kafkactl version
+posting --help
 pg_dump --version
 sqlit --version
 ffmpeg -version
@@ -118,15 +124,21 @@ t "bat's default theme" test "$BAT_THEME" = tokyonight_night
 has "delta" tokyonight_night delta --list-syntax-themes
 t "delta config parses" bash -c 'printf -- "--- a\n+++ b\n@@ -1 +1 @@\n-x\n+y\n" | delta > /dev/null'
 has "btop (blue title, #c0caf5 text)" '38;2;(207;201;194|169;177;214|192;202;245|122;162;247|125;207;255)' tui btop 4
-has "fzf" '(48;2;22;22;30|38;2;192;202;245)' tui 'ls / | fzf'
-has "lazygit (orange active border)" '38;2;255;158;100' tui 'sh -c "git init -q lgt; cd lgt; lazygit"' 4
-has "yazi" '38;2;(169;177;214|122;162;247|125;207;255|192;202;245)' tui yazi 3
+# These have no colours of ours: the terminal's 16 decide.
+ansi='\[([0-9;]*;)?(3|9)[0-7](;[0-9;]*)?m'
+has "fzf (terminal colours)" "$ansi" tui 'ls / | fzf'
+has "lazygit (terminal colours)" "$ansi" tui 'sh -c "git init -q lgt; cd lgt; lazygit"' 4
+has "yazi (terminal colours)" "$ansi" tui yazi 3
 has "lazygit draws its diff with delta" '(48;2;(74;39;47|36;62;74|113;49;55|44;90;102))' tui 'sh -c "mkdir -p lgd; cd lgd; git init -q .; git config user.email a@b; git config user.name x; echo one > f; git add f; git commit -qm x; echo two > f; lazygit"' 5
 has "sqlit (tokyo-night)" '38;2;192;202;245' tui 'sqlit' 8
+has "rainfrog shows a SQLite table" 'rf_t' tui 'sh -c "sqlite3 rf.db \"create table rf_t(a)\"; rainfrog --url sqlite://rf.db"' 5
+has "posting (tokyo-night)" '38;2;(192;202;245|122;162;247|26;27;38)' tui posting 6
+has "vi-mongo starts" '[Cc]onnection|[Cc]onnect' tui vi-mongo 4
 has "opencode (tokyonight)" '(26;27;38|130;170;255|192;153;255)' tui 'opencode' 12
-has "fish commands are cyan" '7dcfff' fish -ic 'echo $fish_color_command'
+o="$(fish -ic 'for v in (set -n | string match -r "^fish_(pager_)?color"); echo $v $$v; end' 2>&1)"
+t "fish has no colours of ours" bash -c '! grep -E "\b[0-9a-fA-F]{6}\b" <<<"$1"' _ "$o"
 has "glow" '38;2;|38;5;' bash -c 'echo "# t" > t.md; CLICOLOR_FORCE=1 glow -s tokyo-night t.md'
-has "tmux status bar" '1a1b26' bash -c 'tmux -L ts -f ~/.config/tmux/tmux.conf new-session -d; tmux -L ts show -gv status-style; tmux -L ts kill-server'
+has "tmux status bar" 'bg=default' bash -c 'tmux -L ts -f ~/.config/tmux/tmux.conf new-session -d; tmux -L ts show -gv status-style; tmux -L ts kill-server'
 t "no Nix in nvim or VS Code" bash -c '! ls -d '$CUR'/share/nvim/site/{parser/nix.so,queries/nix} 2>/dev/null && ! grep -rqE "nixd|nixfmt|statix|nil_ls|lang.nix|nix-ide" '$REPO'/dotfiles'
 t "no zed anywhere" bash -c '! grep -rniwq zed '$REPO' && ! ls ~/.zed_server 2>/dev/null'
 
@@ -139,6 +151,18 @@ tmux_osc() {
 }
 has "yank inside tmux reaches the outer terminal" "52;[a-z]*;$B64" tmux_osc
 has "fish_clipboard_copy is ours" yank fish -c 'functions fish_clipboard_copy'
+
+echo "── team extensions (vsix/)"
+mkdir -p vx && python3.12 - <<'P'
+import zipfile
+with zipfile.ZipFile("vx/twentyy.teamext-0.0.1.vsix", "w") as z:
+    z.writestr("extension/package.json", '{"name":"teamext","publisher":"twentyy","version":"0.0.1","engines":{"vscode":"^1.80.0"}}')
+    z.writestr("extension.vsixmanifest", '<?xml version="1.0"?><PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011"><Metadata><Identity Language="en-US" Id="teamext" Version="0.0.1" Publisher="twentyy"/><DisplayName>t</DisplayName><Description>t</Description><Categories>Other</Categories></Metadata><Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation><Dependencies/><Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/></Assets></PackageManifest>')
+P
+has "link installs the team's extensions" 'extension: twentyy.teamext' env TWENTYY_VSIX_DIR="$HOME/vx" twentyy link
+t "into code-server" bash -c 'ls -d ~/.local/share/code-server/extensions/twentyy.teamext-0.0.1'
+t "and into VS Code's server" bash -c 'ls -d ~/.vscode-server/extensions/twentyy.teamext-0.0.1'
+has "and only once" '^0$' bash -c 'TWENTYY_VSIX_DIR=$HOME/vx twentyy link | grep -c extension:'
 
 echo "── sqlit"
 sqlite3 t.db 'create table t(a); insert into t values (42);'

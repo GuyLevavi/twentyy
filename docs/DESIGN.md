@@ -23,7 +23,7 @@ Two rules decide everything below:
 | Pods (inner CI) | per release: fetch the tar from the package, `crane append` it onto each base, and tag that `<base>+tar` image. Per push (dotfile-only pushes included): append a repo layer onto the cached `<base>+tar` image. A tar is never stacked on an older tar. |
 | WSL | `twentyy update` downloads the newest version from the package registry, untars it, relinks dotfiles |
 | Dotfiles | plain files in the inner repo, linked by `twentyy link`. They're edited and pushed inside, or come over as git, never as a tar. |
-| Windows | `SETUP.ps1` once per machine, `windows-<ver>.zip` only when an installer pin changes |
+| Windows | clone the inner repo, run `setup.cmd`. It fetches the kit `<PACKAGE>-windows/<KIT>` and the release from the registry, and resumes by itself after the one restart. A new kit crosses only when an installer pin changes |
 
 ## 2. Where Nix and the flake live
 

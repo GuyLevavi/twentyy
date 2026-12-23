@@ -21,7 +21,7 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 
 | | |
 |---|---|
-| `flake.nix`, `nix/` | the build. One input: nixpkgs |
+| `flake.nix`, `nix/` | the build. Inputs: nixpkgs, and workmux (not in nixpkgs) |
 | `nix/packages.nix` | the one package list |
 | `nix/nvim.nix`, `nix/vscode.nix` | plugins and parsers; VS Code and its extensions |
 | `nix/tarball.nix` | the tar: `/nix/store` closure + `/opt/twentyy/releases/<ver>` + `current` |
@@ -58,9 +58,16 @@ build` swaps the base. `./pod.sh stop` ends the dev pod and its postgres.
 
 ## Releasing
 
-`./windows-kit.sh` writes the Windows side, only when an installer pin changes.
+`./windows-kit.sh` writes the Windows side, only when an installer pin changes (raise
+`inside/windows/KIT`). Inside, `./publish.sh` takes it like a release; then anyone clones the
+inner repo on Windows and runs `setup.cmd`. `./debs.sh` likewise cuts the Ubuntu packages Nix
+cannot provide on WSL (podman and its setuid helpers, `inside/debs.list`; raise `inside/DEBS`).
 
 Raise `VERSION`, add its section to `NOTES.md`, commit, then `./release.sh`. It builds, runs every
 gate and writes `dist/<ver>/` and `dist/<ver>-b64/`. Carry the second one. Inside, `sh
 reassemble.sh` rebuilds it, or prints one line such as `RESEND 3 17-19`; outside, `./split.sh
 --only "3 17-19" dist/<ver> OUT` makes just those parts again.
+
+When inner already has the last release, `./delta.sh <old> <ver>` writes `dist/<ver>-from-<old>-b64/`:
+only the store paths that changed cross. Inside, after reassemble.sh, `sh release/apply.sh <old
+release folder>` rebuilds the tar (its sha256 checked) and leaves an ordinary release folder.

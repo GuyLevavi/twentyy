@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "matt-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796472294,
+        "narHash": "sha256-tYJ765Nncko2rgfh5UR1+mOMZTC1VCZCXsMXNBxJTk4=",
+        "ref": "refs/heads/main",
+        "rev": "f72828b1963140a33111a18bb3c4c64ebac305bc",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/mattpocock/skills"
+      },
+      "original": {
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/mattpocock/skills"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1788614874,
@@ -18,7 +35,30 @@
     },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "matt-skills": "matt-skills",
+        "nixpkgs": "nixpkgs",
+        "workmux": "workmux"
+      }
+    },
+    "workmux": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796159536,
+        "narHash": "sha256-1LYXwMDvn0cD60oICJjUYf4uN5AjWPoTML/FDbY9Wvo=",
+        "ref": "refs/heads/main",
+        "rev": "26da71d3c6680a8cc7b0101ad8fd52117f9c7ea5",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/raine/workmux"
+      },
+      "original": {
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/raine/workmux"
       }
     }
   },

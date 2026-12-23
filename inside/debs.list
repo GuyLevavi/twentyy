@@ -1,0 +1,8 @@
+# What a WSL distro needs natively, where Nix cannot help: setuid helpers and
+# the container runtime. Installed by `twentyy debs`; cut outside by debs.sh.
+podman
+uidmap
+passt
+fuse-overlayfs
+catatonit
+dbus-user-session

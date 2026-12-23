@@ -12,8 +12,8 @@
   vscode,
 }:
 let
-  # Raise it with any pin below.
-  kitVersion = "1";
+  # Raise inside/windows/KIT with any pin below.
+  kitVersion = lib.fileContents ../inside/windows/KIT;
   installers = [
     (fetchurl {
       name = "VSCodeUserSetup-x64-${vscode.version}.exe";
