@@ -47,6 +47,7 @@ runCommand "twentyy-release-${version}" { passthru = { inherit env; }; } ''
   # The same revision as the workmux binary.
   mkdir $out/share/opencode/plugins
   cp ${workmuxSrc}/resources/opencode/plugins/workmux-status.ts $out/share/opencode/plugins/
+  cp ${local.rtkPlugin}/rtk.ts $out/share/opencode/plugins/
   mkdir $out/share/opencode/skills
   ${lib.concatMapStrings (s: "cp -r ${s} $out/share/opencode/skills/
 ") skills}

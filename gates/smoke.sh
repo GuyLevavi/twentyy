@@ -238,6 +238,12 @@ if [ -r /gates/hostile.so ]; then
 fi
 t "children get the original preload back" bash -c 'PRELOAD_ORIGINAL=/x BASH_ENV='$REPO'/libexec/restore-preload.sh bash -c "[ \"\$LD_PRELOAD\" = /x ]" 2>/dev/null'
 
+echo "── codegraph and rtk"
+t "a code graph, offline" bash -c 'd=$(mktemp -d) && cd $d && printf "def a():\n    return b()\n\ndef b():\n    return 1\n" > m.py && codegraph init >/dev/null 2>&1 && codegraph callers b | grep -q "a"'
+has "opencode starts codegraph's MCP" '"codegraph"' opencode debug config
+t "rtk's plugin is linked" test -L ~/.config/opencode/plugins/rtk.ts
+has "rtk rewrites what opencode runs" '^rtk git status$' rtk rewrite "git status"
+
 echo "── code-server"
 (timeout 40 code-server --auth none --bind-addr 127.0.0.1:8099 > cs.log 2>&1 &)
 for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8099/healthz && break; sleep 1; done

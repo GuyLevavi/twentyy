@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.2.1
+
+For a small model with little or no thinking (Qwen), two tools that cut what it has to search and read:
+
+- codegraph 1.6.7: a graph of the code, as one opencode tool, `codegraph_explore`. It answers
+  "how does X work / what calls X / what breaks" with the code itself, line-numbered. `codegraph
+  init` in a project makes the index (offline, no LLM); while opencode runs it keeps itself
+  current. Its telemetry and update check are off. The global AGENTS.md tells the model to use it
+  before `rg`, and to run `codegraph init` when there is no index.
+- rtk 1.3.0: opencode's shell commands (git, tests, builds, ls) come back shortened. Files are
+  read in full. `RTK_DISABLED=1 <command>` gives the full output; AGENTS.md says so.
+- Inner, once: in `local/opencode.json`, give the model `"attachment": true` and
+  `"modalities": {"input": ["text", "image"], "output": ["text"]}` so opencode sends it images.
+  Then publish this folder, set `RELEASE`, push.
+
 ## 0.2.0
 
 - Everything in one release: podman and its helpers (WSL, installed by `twentyy update`), and

@@ -13,8 +13,16 @@ A project's own AGENTS.md comes on top of this and wins where they differ.
 - Databases: `psql`, `sqlit`. Cluster: `kubectl`, `k9s`, `helm`.
 - In a pod, processes are limited. Don't start servers or watchers in the background, and stop anything you started. `twentyy pids` shows what uses them.
 
+## Code questions: codegraph first
+- Use the `codegraph_explore` tool before `rg` or reading files: "how does X work", "what calls X", "where is X used", "what breaks if I change X". It returns the code itself, with line numbers. Don't read those files again.
+- If it says the project has no index, run `codegraph init` once in the project root (offline, under a minute). It updates itself after that.
+- It misses dynamic calls. Check with `rg` before you say nothing uses something.
+
+## Long command output
+- Shell output may come back shortened (rtk). If you need the full output of a command, run it again as `RTK_DISABLED=1 <command>`.
+
 ## How to work
-1. Read before you write. Open the file you'll change and the code that calls it. Find files with `rg` or `fd`; don't guess paths.
+1. Read before you write. Open the file you'll change and the code that calls it (`codegraph_explore` finds it). Find files with `rg` or `fd`; don't guess paths.
 2. Make the smallest change that does the task. Don't refactor, rename, reformat or "improve" code you weren't asked to touch.
 3. Work in small steps: make one change, then check it.
 4. Check your work with the project's own commands (tests, `ruff check`, the type checker). If you don't know the command, look in README, pyproject.toml, Makefile or package.json. Report the exact result, failures included.
