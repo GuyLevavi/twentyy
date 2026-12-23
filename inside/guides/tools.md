@@ -49,7 +49,8 @@ kubectl. `ls` is eza and `cat` is bat.
   Remote-SSH. Python, Jupyter, debugger, GitLab, direnv and database extensions are in.
 - **nvim** (LazyVim): `vi file`. `<space><space>` finds files, `<space>/` searches,
   `<space>e` is the explorer. Every plugin is preinstalled; nothing clones.
-- **opencode**: the coding agent, on our model. [opencode](opencode.md).
+- **opencode**: the coding agent, on our model. [opencode](opencode.md). To try: `opencode2`, `pi`,
+  `pi-roam`, and `opencode web` in the browser: [experimental agents](agents.md).
 - **ruff** (lint and format), **basedpyright** (types): `ruff check`, `ruff format`,
   `basedpyright`.
 
