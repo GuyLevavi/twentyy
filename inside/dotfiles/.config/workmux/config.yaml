@@ -1,0 +1,9 @@
+# A link into the twentyy repo. workmux's default agent is claude, which isn't
+# here, and it only opens an agent pane in a repo with a CLAUDE.md.
+nerdfont: true
+agent: opencode
+merge_strategy: rebase
+panes:
+  - command: <agent>
+    focus: true
+  - split: horizontal
